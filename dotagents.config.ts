@@ -35,6 +35,11 @@ export default defineConfig({
 				"https://github.com/vercel-labs/agent-browser/tree/53384771fbafc261ba67608ac806dd5aa70b84f0/skills/agent-browser",
 			changes: addedCodexMetadata,
 		},
+		"android-cli": {
+			upstream:
+				"https://github.com/android/skills/tree/7f7b21730a605d112ca9f79b6e40105ce7b670ee/devtools/android-cli",
+			changes: `Added LICENSE.txt from the repository root, which SKILL.md's license field points to. ${addedCodexMetadata}`,
+		},
 		"babysit-pr": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream: `${tstack}/skills/babysit-pr`,

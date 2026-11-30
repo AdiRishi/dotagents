@@ -44,6 +44,7 @@ Skills marked "Mine" were written for this repository. The rest come from other 
 | [game-development](skills/game-development) | Builds games from an experience brief and art direction through playable slices, where I judge how the game feels. Codex only. | Mine |
 | [typesafe-ai](skills/typesafe-ai) | Replaces prompt-and-parse steps with TypeSafe's typed AI judgments. | TypeSafe AI |
 | [cf-cli](skills/cf-cli) | Runs Cloudflare's `cf` CLI for DNS, Workers, D1, KV, and R2. | Cloudflare |
+| [android-cli](skills/android-cli) | Runs Google's `android` CLI to create projects, manage the SDK and emulators, run apps on devices, and install more Android skills. | Google |
 
 ### Build Expo apps
 
@@ -167,6 +168,7 @@ This repository includes skills from:
 - [Anthropic](https://github.com/anthropics/skills)
 - [Cloudflare](https://github.com/cloudflare/skills)
 - [Expo](https://github.com/expo/skills)
+- [Google](https://github.com/android/skills)
 - [HugoRCD](https://github.com/HugoRCD/hr-folio)
 - [Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack), through pstack
 - [Matt Pocock](https://github.com/mattpocock/skills)
