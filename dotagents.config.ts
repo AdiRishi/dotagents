@@ -3,6 +3,8 @@ import { defineConfig } from "./cli/src/config.ts";
 const tstack = "https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a";
 const pstack = "https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/pstack";
 const mattpocock = "https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d";
+const expo = "https://github.com/expo/skills/tree/8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2/plugins/expo";
+const expoExperiments = "https://github.com/expo/skills/tree/8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2/plugins/expo-experiments";
 const addedCodexMetadata = "Added agents/openai.yaml.";
 
 export default defineConfig({
@@ -64,10 +66,85 @@ export default defineConfig({
 			upstream: `${pstack}/skills/create-verification-skill`,
 			changes: `Writes the generated verify skill to .agents/skills instead of .cursor/skills. ${addedCodexMetadata}`,
 		},
+		"eas-app-stores": {
+			upstream: `${expo}/skills/eas-app-stores`,
+		},
+		"eas-hosting": {
+			upstream: `${expo}/skills/eas-hosting`,
+		},
+		"eas-observe": {
+			upstream: `${expo}/skills/eas-observe`,
+		},
+		"eas-simulator": {
+			upstream: `${expo}/skills/eas-simulator`,
+		},
+		"eas-update": {
+			upstream: `${expo}/skills/eas-update`,
+		},
+		"eas-update-insights": {
+			upstream: `${expo}/skills/eas-update-insights`,
+		},
+		"eas-workflows": {
+			upstream: `${expo}/skills/eas-workflows`,
+		},
 		"engineering-principles": {
 			upstream: `${pstack}/skills`,
 			changes:
 				"Combines pstack's principle-* skills and benchmark-checklist into one skill. Each references/<name>.md is a copy of pstack/skills/<name>/SKILL.md. Links to other principles point to their reference files, and mentions of pstack skills and playbooks that this repository does not have are removed. SKILL.md, the index that says when each principle applies, and agents/openai.yaml are written here.",
+		},
+		"expo-animation": {
+			upstream: `${expo}/skills/expo-animation`,
+		},
+		"expo-app-clip": {
+			upstream: `${expo}/skills/expo-app-clip`,
+		},
+		"expo-brownfield": {
+			upstream: `${expo}/skills/expo-brownfield`,
+		},
+		"expo-data-fetching": {
+			upstream: `${expo}/skills/expo-data-fetching`,
+		},
+		"expo-design-system": {
+			upstream: `${expo}/skills/expo-design-system`,
+		},
+		"expo-dev-client": {
+			upstream: `${expo}/skills/expo-dev-client`,
+		},
+		"expo-dom": {
+			upstream: `${expo}/skills/expo-dom`,
+		},
+		"expo-examples": {
+			upstream: `${expo}/skills/expo-examples`,
+		},
+		"expo-module": {
+			upstream: `${expo}/skills/expo-module`,
+		},
+		"expo-native-ui": {
+			upstream: `${expo}/skills/expo-native-ui`,
+		},
+		"expo-overview": {
+			upstream: `${expo}/skills/expo-overview`,
+		},
+		"expo-project-structure": {
+			upstream: `${expo}/skills/expo-project-structure`,
+		},
+		"expo-router": {
+			upstream: `${expo}/skills/expo-router`,
+		},
+		"expo-ui": {
+			upstream: `${expo}/skills/expo-ui`,
+		},
+		"expo-upgrade": {
+			upstream: `${expo}/skills/expo-upgrade`,
+		},
+		"expo-web-to-native": {
+			upstream: `${expo}/skills/expo-web-to-native`,
+		},
+		"expo-mascot": {
+			upstream: `${expoExperiments}/skills/expo-mascot`,
+		},
+		"expo-migrate-module": {
+			upstream: `${expoExperiments}/skills/expo-migrate-module`,
 		},
 		"file-pr": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
