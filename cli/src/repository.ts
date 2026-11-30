@@ -58,8 +58,8 @@ async function checkSkill({ root, config, name }: { root: string; config: Config
 
 	const metadata = await readFile(metadataPath, "utf8");
 	const shortDescription = /^\s*short_description:\s*["']?(.+?)["']?\s*$/mu.exec(metadata)?.[1];
-	if (!shortDescription || shortDescription.length < 25 || shortDescription.length > 64) {
-		issues.push(`skills/${name}/agents/openai.yaml needs a short_description of 25 to 64 characters.`);
+	if (!shortDescription || shortDescription.length > 1024) {
+		issues.push(`skills/${name}/agents/openai.yaml needs a short_description of at most 1024 characters.`);
 	}
 	const userInvoked = frontmatter("disable-model-invocation") === "true";
 	if (/^\s*allow_implicit_invocation:\s*false\s*$/mu.test(metadata) !== userInvoked) {
