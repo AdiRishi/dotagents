@@ -35,6 +35,12 @@ export default defineConfig({
 				"https://github.com/vercel-labs/agent-browser/tree/53384771fbafc261ba67608ac806dd5aa70b84f0/skills/agent-browser",
 			changes: addedCodexMetadata,
 		},
+		"agent-device": {
+			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
+			upstream:
+				"https://github.com/callstack/agent-device/tree/553bde650fd584bd08120400c850efb3b4a0c52d/skills/agent-device",
+			changes: addedCodexMetadata,
+		},
 		"android-cli": {
 			upstream:
 				"https://github.com/android/skills/tree/7f7b21730a605d112ca9f79b6e40105ce7b670ee/devtools/android-cli",

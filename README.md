@@ -17,6 +17,7 @@ Every agent loads [`instructions/base.md`](./instructions/base.md) as its global
 - Write comments only for what the code cannot show, such as a hidden constraint or a workaround.
 - Run anything I will read through [`unslop`](skills/unslop) first.
 - Use [`agent-browser`](skills/agent-browser) for browser tasks. The one exception is connecting to my running Chrome, where Claude Code and Codex use their own Chrome extensions.
+- Use [`agent-device`](skills/agent-device) to drive mobile, TV, and desktop apps on simulators, emulators, and physical devices. In T3 Code, open them through `device_open` so they show up in the Device panel.
 - Commit at reviewable checkpoints, and push related commits together because pushes to an open PR can trigger paid reviews.
 
 Codex also loads [`instructions/codex.md`](./instructions/codex.md), which covers working inside its sandbox.
@@ -90,6 +91,7 @@ Expo's skills start at `expo-overview`, which picks the skill for each Expo or E
 | Skill | What it does | From |
 | --- | --- | --- |
 | [agent-browser](skills/agent-browser) | Drives a browser from the command line to test web apps and interact with pages. Every agent uses it for browser work. | Vercel |
+| [agent-device](skills/agent-device) | Drives mobile, TV, and desktop apps on simulators, emulators, and physical devices from the command line. Every agent uses it for device work. | Callstack |
 | [create-verification-skill](skills/create-verification-skill) | Generates a project skill that tests an app the way a user does. | pstack, edited |
 | [maintain-verification-skill](skills/maintain-verification-skill) | Keeps a project's verification skill and feature map up to date as the app changes. | pstack, edited |
 | [create-formal-verification-skill](skills/create-formal-verification-skill) | Generates a project skill for formally verifying high-stakes code that ordinary tests do not cover well. | pstack |
@@ -166,6 +168,7 @@ Run `node cli/src/cli.ts check --machine` at any time to see whether a machine m
 This repository includes skills from:
 
 - [Anthropic](https://github.com/anthropics/skills)
+- [Callstack](https://github.com/callstack/agent-device)
 - [Cloudflare](https://github.com/cloudflare/skills)
 - [Expo](https://github.com/expo/skills)
 - [Google](https://github.com/android/skills)

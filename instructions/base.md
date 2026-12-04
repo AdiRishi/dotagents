@@ -87,3 +87,11 @@ agent-browser replaces the browser tools that a harness or app provides, such as
 When the user asks you to connect to their running Chrome, use Claude in Chrome in Claude Code or the Chrome plugin in Codex. Fall back to agent-browser with `--auto-connect`.
 
 You may fall back to the previously mentioned browser tools as a final fallback or if the user requests it.
+
+## Device automation
+
+Use `agent-device` to automate mobile, TV, and desktop apps on simulators, emulators, and physical devices. Load the `agent-device` skill before driving an app.
+
+In T3 Code, open simulators and emulators with `device_open` so they appear in the Device panel. Drive them with the `agent-device` command that `device_open` returns, and follow T3 Code's device rules.
+
+Outside T3 Code, `agent-device` replaces `xcrun simctl`, `idb`, and `adb` for driving apps, capturing snapshots or screenshots, and installing or reinstalling app binaries. Keep `simctl`, `adb`, and the `android` CLI for builds, logs, port forwards, SDK and emulator management, and tasks `agent-device` does not cover. Use `simctl`, `idb`, or `adb` for app automation only as a last resort or when the user asks.

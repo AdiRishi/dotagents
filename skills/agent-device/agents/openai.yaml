@@ -1,0 +1,3 @@
+interface:
+  display_name: "Agent Device"
+  short_description: "Drive and test mobile, TV, and desktop apps with the agent-device CLI"
