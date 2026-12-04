@@ -90,6 +90,7 @@ Expo's skills start at `expo-overview`, which picks the skill for each Expo or E
 
 | Skill | What it does | From |
 | --- | --- | --- |
+| [writing-tests](skills/writing-tests) | Defines good and bad tests, where tests go, and when to mock at system boundaries, without the red-green TDD loop. | Matt Pocock, edited |
 | [agent-browser](skills/agent-browser) | Drives a browser from the command line to test web apps and interact with pages. Every agent uses it for browser work. | Vercel |
 | [agent-device](skills/agent-device) | Drives mobile, TV, and desktop apps on simulators, emulators, and physical devices from the command line. Every agent uses it for device work. | Callstack |
 | [create-verification-skill](skills/create-verification-skill) | Generates a project skill that tests an app the way a user does. | pstack, edited |

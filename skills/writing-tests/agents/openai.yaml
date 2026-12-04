@@ -1,0 +1,3 @@
+interface:
+  display_name: "Writing tests"
+  short_description: "Good and bad tests, seams, and mocking at system boundaries"
