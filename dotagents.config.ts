@@ -243,7 +243,7 @@ export default defineConfig({
 		"writing-tests": {
 			upstream: `${mattpocock}/skills/engineering/tdd`,
 			changes:
-				"Renamed from tdd to writing-tests and rewrote the description, intro, and agents/openai.yaml to cover good and bad tests, seams, and mocking without TDD. Kept tests.md and mocking.md unchanged. Removed the TDD red-green loop section, the horizontal-slicing anti-pattern, and the requirement to confirm seams with the user before writing any test.",
+				"Renamed from tdd to writing-tests. Rewrote the description to list only when to invoke the skill, and updated the intro and agents/openai.yaml to cover good and bad tests, seams, and mocking without TDD. Kept tests.md and mocking.md unchanged. Removed the TDD red-green loop section, the horizontal-slicing anti-pattern, and the requirement to confirm seams with the user before writing any test.",
 		},
 	},
 });

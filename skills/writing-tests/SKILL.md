@@ -1,6 +1,6 @@
 ---
 name: writing-tests
-description: What good and bad tests are, where tests go, and when to mock. Use when writing, reviewing, or refactoring tests, deciding what to mock, or making code more testable.
+description: Use whenever writing, updating, or reviewing tests.
 ---
 
 # Writing tests
