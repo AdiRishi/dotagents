@@ -229,6 +229,11 @@ export default defineConfig({
 			upstream: `${pstack}/skills/typescript-best-practices`,
 			changes: `Removed disable-model-invocation so the model can invoke the skill. References to standalone pstack principle skills point to the reference files in engineering-principles instead. ${addedCodexMetadata}`,
 		},
+		"ui-sdk": {
+			upstream:
+				"https://github.com/vercel-labs/ui/tree/fc21eb1fe5c418a7b10177fd116787262696dc64/packages/core/skills/ui-sdk",
+			changes: `Added LICENSE.txt from the repository root, because the Apache 2.0 license requires a copy with each redistribution. ${addedCodexMetadata}`,
+		},
 		unslop: {
 			upstream: `${pstack}/skills/unslop`,
 			changes: `Removed disable-model-invocation so the model can invoke the skill. The description keeps "Must always apply." so the model loads the skill for all writing. Upstream dropped that sentence in bc697d0. ${addedCodexMetadata}`,
