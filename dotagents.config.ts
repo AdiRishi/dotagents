@@ -1,10 +1,10 @@
 import { defineConfig } from "./cli/src/config.ts";
 
-const tstack = "https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a";
-const pstack = "https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/pstack";
-const mattpocock = "https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d";
-const expo = "https://github.com/expo/skills/tree/8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2/plugins/expo";
-const expoExperiments = "https://github.com/expo/skills/tree/8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2/plugins/expo-experiments";
+const tstack = "https://github.com/t3dotgg/tstack/tree/1a1d7b076a633d31a33b2f3b984b7f9a9351246d";
+const pstack = "https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/pstack";
+const mattpocock = "https://github.com/mattpocock/skills/tree/9169c92c5e536f285f006f878095963b4afc675e";
+const expo = "https://github.com/expo/skills/tree/73052129b6d06f19b5687235cda582ab8d085cf3/plugins/expo";
+const expoExperiments = "https://github.com/expo/skills/tree/73052129b6d06f19b5687235cda582ab8d085cf3/plugins/expo-experiments";
 const addedCodexMetadata = "Added agents/openai.yaml.";
 
 export default defineConfig({
@@ -43,7 +43,7 @@ export default defineConfig({
 		},
 		"android-cli": {
 			upstream:
-				"https://github.com/android/skills/tree/7f7b21730a605d112ca9f79b6e40105ce7b670ee/devtools/android-cli",
+				"https://github.com/android/skills/tree/3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9/devtools/android-cli",
 			changes: `Added LICENSE.txt from the repository root, which SKILL.md's license field points to. ${addedCodexMetadata}`,
 		},
 		"babysit-pr": {
@@ -56,7 +56,7 @@ export default defineConfig({
 		},
 		"cf-cli": {
 			upstream:
-				"https://github.com/cloudflare/skills/tree/e44f580f9c4fa3bf268e284ae7706c7954ba31fd/skills/cf-cli",
+				"https://github.com/cloudflare/skills/tree/47dfc2ce969bf62acf8bc231198ade4bb02712e0/skills/cf-cli",
 			changes: addedCodexMetadata,
 		},
 		"claude-code-review": {
@@ -231,7 +231,7 @@ export default defineConfig({
 		},
 		"ui-sdk": {
 			upstream:
-				"https://github.com/vercel-labs/ui/tree/fc21eb1fe5c418a7b10177fd116787262696dc64/packages/core/skills/ui-sdk",
+				"https://github.com/vercel-labs/ui/tree/c0159a7b85296523d00d1b33225af871ec8062c1/packages/core/skills/ui-sdk",
 			changes: `Added LICENSE.txt from the repository root, because the Apache 2.0 license requires a copy with each redistribution. ${addedCodexMetadata}`,
 		},
 		unslop: {
