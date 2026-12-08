@@ -50,35 +50,15 @@ Skills marked "Mine" were written for this repository. The rest come from other 
 
 ### Build Expo apps
 
-Expo's skills start at `expo-overview`, which picks the skill for each Expo or EAS task. The `eas-*` skills use paid Expo Application Services, and `expo-mascot` and `expo-migrate-module` come from Expo's experimental plugin.
+Every skill in this section comes from Expo. Agents start at [expo-overview](skills/expo-overview), which applies shared setup rules and picks the skill for each Expo or EAS task.
 
-| Skill | What it does | From |
+| Area | Skills | What they cover |
 | --- | --- | --- |
-| [expo-overview](skills/expo-overview) | Applies shared Expo setup rules and picks the Expo skill for the task. | Expo |
-| [expo-project-structure](skills/expo-project-structure) | Lays out the folders of a new Expo Router app. | Expo |
-| [expo-router](skills/expo-router) | Builds Expo Router navigation: file-based routes, stacks, modals, sheets, native tabs, and headers. | Expo |
-| [expo-animation](skills/expo-animation) | Builds animations and gestures with Reanimated, Gesture Handler, and haptics. | Expo |
-| [expo-native-ui](skills/expo-native-ui) | Styles screens to follow platform conventions, with semantic colors, native controls, SF Symbols, and visual effects. | Expo |
-| [expo-design-system](skills/expo-design-system) | Builds an in-app token theme and component conventions, and audits screens that drift from them. | Expo |
-| [expo-ui](skills/expo-ui) | Builds native UI with `@expo/ui`, which renders SwiftUI on iOS and Jetpack Compose on Android. | Expo |
-| [expo-data-fetching](skills/expo-data-fetching) | Fetches data with React Query or SWR, with caching, offline support, and Expo Router loaders. | Expo |
-| [expo-dom](skills/expo-dom) | Runs web code in native apps with Expo DOM components. | Expo |
-| [expo-web-to-native](skills/expo-web-to-native) | Migrates a web React app, such as a Next.js or Vite app, to a native iOS and Android app. | Expo |
-| [expo-module](skills/expo-module) | Writes Expo native modules and views in Swift, Kotlin, and TypeScript. | Expo |
-| [expo-brownfield](skills/expo-brownfield) | Adds Expo or React Native to an existing iOS or Android app. | Expo |
-| [expo-dev-client](skills/expo-dev-client) | Builds and distributes development clients, locally or through TestFlight. | Expo |
-| [expo-examples](skills/expo-examples) | Adapts an integration from Expo's `with-*` example projects, or scaffolds a new app from one. | Expo |
-| [expo-app-clip](skills/expo-app-clip) | Adds an iOS App Clip target with its associated domains and Smart App Banner. | Expo |
-| [expo-upgrade](skills/expo-upgrade) | Upgrades the Expo SDK and fixes dependency conflicts and deprecated packages. | Expo |
-| [eas-app-stores](skills/eas-app-stores) | Builds and submits apps to the App Store and Google Play, including TestFlight, profiles, versions, and store metadata. | Expo |
-| [eas-hosting](skills/eas-hosting) | Deploys Expo websites and API routes to EAS Hosting. | Expo |
-| [eas-workflows](skills/eas-workflows) | Writes EAS Workflow YAML for CI and CD. | Expo |
-| [eas-observe](skills/eas-observe) | Sets up EAS Observe and queries its launch, route, event, and error metrics. | Expo |
-| [eas-update](skills/eas-update) | Sets up and publishes over-the-air updates with EAS Update. | Expo |
-| [eas-update-insights](skills/eas-update-insights) | Reports the crash rates, launch counts, and payload sizes of published updates. | Expo |
-| [eas-simulator](skills/eas-simulator) | Drives remote iOS and Android simulators from the command line. | Expo |
-| [expo-mascot](skills/expo-mascot) | Creates an animated Rive mascot and adds it to an Expo screen. | Expo |
-| [expo-migrate-module](skills/expo-migrate-module) | Migrates a Swift Expo module from the definition DSL to the Expo Modules API 2.0 macros. | Expo |
+| App UI and routing | [expo-project-structure](skills/expo-project-structure), [expo-router](skills/expo-router), [expo-native-ui](skills/expo-native-ui), [expo-design-system](skills/expo-design-system), [expo-ui](skills/expo-ui), [expo-animation](skills/expo-animation) | Folder layout, Expo Router navigation, platform styling, design tokens, `@expo/ui` native components, and Reanimated motion. |
+| Data, web, and SDK | [expo-data-fetching](skills/expo-data-fetching), [expo-dom](skills/expo-dom), [expo-web-to-native](skills/expo-web-to-native), [expo-examples](skills/expo-examples), [expo-upgrade](skills/expo-upgrade) | Data fetching, Expo DOM webviews, web-to-native migration, `with-*` integration examples, and SDK upgrades. |
+| Native integration | [expo-module](skills/expo-module), [expo-brownfield](skills/expo-brownfield), [expo-dev-client](skills/expo-dev-client), [expo-app-clip](skills/expo-app-clip) | Swift and Kotlin native modules, brownfield apps, custom development clients, and iOS App Clips. |
+| EAS | [eas-app-stores](skills/eas-app-stores), [eas-hosting](skills/eas-hosting), [eas-workflows](skills/eas-workflows), [eas-observe](skills/eas-observe), [eas-update](skills/eas-update), [eas-update-insights](skills/eas-update-insights), [eas-simulator](skills/eas-simulator) | Paid Expo Application Services for store builds and submissions, web hosting, CI and CD workflows, app metrics, over-the-air updates, update health, and remote simulators. |
+| Experimental | [expo-mascot](skills/expo-mascot), [expo-migrate-module](skills/expo-migrate-module) | Animated Rive mascots and Swift module migration to Expo Modules API 2.0 macros, from Expo's experimental plugin. |
 
 ### Coordinate agents
 
