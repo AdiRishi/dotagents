@@ -43,7 +43,7 @@ export default defineConfig({
 		},
 		"android-cli": {
 			upstream:
-				"https://github.com/android/skills/tree/7f7b21730a605d112ca9f79b6e40105ce7b670ee/devtools/android-cli",
+				"https://github.com/android/skills/tree/3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9/devtools/android-cli",
 			changes: `Added LICENSE.txt from the repository root, which SKILL.md's license field points to. ${addedCodexMetadata}`,
 		},
 		"babysit-pr": {
