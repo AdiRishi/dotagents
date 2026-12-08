@@ -3,8 +3,8 @@ import { defineConfig } from "./cli/src/config.ts";
 const tstack = "https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a";
 const pstack = "https://github.com/cursor/plugins/tree/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9/pstack";
 const mattpocock = "https://github.com/mattpocock/skills/tree/4ae2317ddb22b046e26455e4f9c9b3aaaf62212d";
-const expo = "https://github.com/expo/skills/tree/8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2/plugins/expo";
-const expoExperiments = "https://github.com/expo/skills/tree/8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2/plugins/expo-experiments";
+const expo = "https://github.com/expo/skills/tree/73052129b6d06f19b5687235cda582ab8d085cf3/plugins/expo";
+const expoExperiments = "https://github.com/expo/skills/tree/73052129b6d06f19b5687235cda582ab8d085cf3/plugins/expo-experiments";
 const addedCodexMetadata = "Added agents/openai.yaml.";
 
 export default defineConfig({
