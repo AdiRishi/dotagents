@@ -56,7 +56,7 @@ export default defineConfig({
 		},
 		"cf-cli": {
 			upstream:
-				"https://github.com/cloudflare/skills/tree/e44f580f9c4fa3bf268e284ae7706c7954ba31fd/skills/cf-cli",
+				"https://github.com/cloudflare/skills/tree/47dfc2ce969bf62acf8bc231198ade4bb02712e0/skills/cf-cli",
 			changes: addedCodexMetadata,
 		},
 		"claude-code-review": {
