@@ -1,3 +1,3 @@
 interface:
-  display_name: "Review loop"
+  display_name: "Review Loop"
   short_description: "Review changes in rounds until the reviewer approves"

@@ -3,16 +3,16 @@ name: review-loop
 description: Use when the user says "review loop".
 ---
 
-# Review loop
+# review-loop
 
 Reviewer model: Claude Opus 5.5.
 
-This is a workflow for making your code changes more correct before or after
-filing a pull request. Run code review in a loop with the reviewer model above
-unless the user names a different model.
+This is a workflow for making your code changes more correct before (or
+sometimes after) filing a pull request. tl;dr - use the reviewer model above
+to review your code in a loop.
 
-Make the most minimal possible changes to satisfy the reviewer. Be careful of
-scope creep and push back when a finding does not hold up.
+Make the most minimal possible changes to appease the reviewer. Be careful
+of scope creep and don't be scared to push back.
 
 ## Budget
 
@@ -81,7 +81,7 @@ perf, extra compat: nits.
 blocker = intended case wrong. should = real bug callers will hit, in intent. nit = rest.
 Reply:
 VERDICT: APPROVE or CHANGES
-R1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion> (stable ids)
+S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion> (stable ids)
 ```
 
 ## 3. Answer findings
@@ -107,8 +107,8 @@ Start one only if budget remains and a blocker or should is open, behavior code
 changed, or approval does not cover the current behavior diff. Use a fresh
 `delegate_task` in T3, or follow up the saved native ID. Send the round 1 brief,
 the ledger (`fixed:` / `disagree:` / `declined:` + evidence), the same base
-diff, and the change since last round. Tell the reviewer: open ids and changed
-code only. Mark each old id `resolved` or `still open: <reason>`.
+diff, and the change since last round. Tell the reviewer: open ids and changed code only.
+Mark each old id `resolved` or `still open: <reason>`.
 
 ## 5. Stop and ship
 
@@ -125,6 +125,5 @@ blurb:
 
 Add `on <effort>` only if verified.
 
-Report: rounds, model, what the reviewer changed, diff size before/after, fixed
-and declined findings with reasons, usage if exposed (else say not), pushed or
-not.
+Report: rounds, model, what the reviewer changed, diff size before/after, fixed and
+declined findings with reasons, usage if exposed (else say not), pushed or not.

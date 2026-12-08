@@ -211,7 +211,7 @@ export default defineConfig({
 		},
 		"review-loop": {
 			upstream: `${tstack}/skills/sol-loop`,
-			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently Claude Opus 5.5. Updated section 2 to resolve the configured reviewer model across T3 providers and native or custom subagents, changed finding ids from S1 to R1, and updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
+			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently Claude Opus 5.5. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
 		},
 		statechart: {
 			upstream: `${pstack}/skills/statechart`,
