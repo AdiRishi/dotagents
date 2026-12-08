@@ -231,7 +231,7 @@ export default defineConfig({
 		},
 		"ui-sdk": {
 			upstream:
-				"https://github.com/vercel-labs/ui/tree/fc21eb1fe5c418a7b10177fd116787262696dc64/packages/core/skills/ui-sdk",
+				"https://github.com/vercel-labs/ui/tree/c0159a7b85296523d00d1b33225af871ec8062c1/packages/core/skills/ui-sdk",
 			changes: `Added LICENSE.txt from the repository root, because the Apache 2.0 license requires a copy with each redistribution. ${addedCodexMetadata}`,
 		},
 		unslop: {
