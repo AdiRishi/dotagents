@@ -90,8 +90,8 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | [before-and-after](skills/before-and-after) | Lays out before-and-after screenshots and videos side by side in a PR description. | Mine, with layouts from Vercel Labs |
 | [pr-writing](skills/pr-writing) | Structures a PR description with a short summary, optional reviewer details, and evidence. | HugoRCD, edited |
 | [babysit-pr](skills/babysit-pr) | Watches a pull request through review and CI. | Theo Browne |
-| [sol-loop](skills/sol-loop) | Runs up to three rounds of GPT Sol review by default and makes the smallest fix for each finding that holds up. | Theo Browne |
-| [full-send](skills/full-send) | Ships a change to merge while I am away. It proves the change, runs sol-loop, opens and babysits the PR, and merges once checks and reviews pass. | Theo Browne |
+| [review-loop](skills/review-loop) | Runs up to three rounds of code review with Claude Opus 5.5 by default and makes the smallest fix for each finding that holds up. | Theo Browne, edited |
+| [full-send](skills/full-send) | Ships a change to merge while I am away. It proves the change, runs review-loop, opens and babysits the PR, and merges once checks and reviews pass. | Theo Browne, edited |
 | [full-stop](skills/full-stop) | Follows the same workflow as full-send, but leaves the PR open for me to merge. | Theo Browne |
 | [leaving-pr-comments](skills/leaving-pr-comments) | Adds an attribution callout to agent-authored GitHub comments and keeps replies direct and concise. | Theo Browne |
 

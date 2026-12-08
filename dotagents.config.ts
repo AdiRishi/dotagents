@@ -169,6 +169,7 @@ export default defineConfig({
 		},
 		"full-send": {
 			upstream: `${tstack}/skills/full-send`,
+			changes: "Step 3 invokes review-loop instead of sol-loop.",
 		},
 		"full-stop": {
 			upstream: `${tstack}/skills/full-stop`,
@@ -208,9 +209,9 @@ export default defineConfig({
 				"https://github.com/HugoRCD/hr-folio/tree/6a7870e59a2b7b24d824242234a7cdc8bf64a1aa/skills/pr-writing",
 			changes: `The description lists only when to invoke the skill. The body has four sections in place of upstream's ordered list: file-pr's simple opening and examples, the upstream "Say how to try it" section, optional reviewer details with good and bad examples, and the upstream evidence table. Technical explanations and upstream's guidance on what CI doesn't show go in the details section. Removed the upstream AI attribution, approval requirements, ELI5, and the final checklist. Replaced the browser-tool line with when a PR needs screenshots or video, pointing to the before-and-after skill, which carries the "Keep it honest" rules for media. Removed the rest of "Keep it honest". ${addedCodexMetadata}`,
 		},
-		"sol-loop": {
+		"review-loop": {
 			upstream: `${tstack}/skills/sol-loop`,
-			changes: addedCodexMetadata,
+			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently Claude Opus 5.5. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
 		},
 		statechart: {
 			upstream: `${pstack}/skills/statechart`,
