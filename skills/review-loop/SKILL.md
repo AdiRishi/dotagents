@@ -5,7 +5,7 @@ description: Use when the user says "review loop".
 
 # review-loop
 
-Reviewer model: GPT-6.3 Astra at high reasoning effort.
+Reviewer model: GPT-6.3 Astra.
 
 This is a workflow for making your code changes more correct before (or
 sometimes after) filing a pull request. tl;dr - use the reviewer model above
