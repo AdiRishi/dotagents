@@ -5,7 +5,8 @@ description: Use when the user says "review loop".
 
 # review-loop
 
-Reviewer model: Claude Opus 5.5.
+Reviewer model: GPT-6.3 Astra.
+Reasoning effort: `high`.
 
 This is a workflow for making your code changes more correct before (or
 sometimes after) filing a pull request. tl;dr - use the reviewer model above
@@ -47,19 +48,21 @@ missing or pre-failing checks in the brief.
 
 ## 2. Start the reviewer
 
-In T3, call `orchestrator_capabilities`. Resolve the reviewer model from the
-available providers. When more than one provider offers the model, pick its
-native provider. If no version is named, pick the latest. Do not hardcode an
-ID. Record provider, model, and effort only if exposed. Use `delegate_task`
-every round (`role: "review"`, `mode: "async"`). Save `taskId`. New
-`clientRequestId` per round. `childThreadId` is storage, not the next target.
+In T3, call `orchestrator_capabilities` to find providers that support the
+reviewer model and reasoning effort above. Prefer the model's native provider.
+If no version is named, pick the latest.
+
+Call `delegate_task` every round (`role: "review"`, `mode: "async"`). Set
+`target.model` to the catalog's model ID. Set the reasoning effort in
+`target.options` with the provider's option key. Record provider, model,
+and effort only if exposed. Save `taskId`. Use a new `clientRequestId` per
+round. `childThreadId` is storage, not the next target.
 Do not use `t3_thread_send`, `create_threads`, or `t3_thread_launch` for
 review.
 
 If T3 tools are not listed, try one direct capability call. Outside T3, use a
-native subagent on the reviewer model and keep its ID, or use a custom subagent
-set up to run that model. If no route runs the reviewer model, report the
-blocker. Do not substitute a model.
+native or custom subagent with the same model and reasoning effort. Keep its
+ID. If no route supports both settings, report the blocker and stop.
 
 Do not edit scoped files while review runs. Wait for the notice. Do not
 poll or start a second reviewer. Timeout, error, or no reply is not
