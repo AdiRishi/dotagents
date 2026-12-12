@@ -211,7 +211,7 @@ export default defineConfig({
 		},
 		"review-loop": {
 			upstream: `${tstack}/skills/sol-loop`,
-			changes: `Renamed sol-loop to review-loop. Replaced GPT Sol with GPT-6.3 Astra at high reasoning effort. Section 2 uses the model and effort declared at the top of SKILL.md for every round. It prefers the native provider in T3 and uses native or custom subagents elsewhere. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
+			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra at high reasoning effort. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
 		},
 		statechart: {
 			upstream: `${pstack}/skills/statechart`,
