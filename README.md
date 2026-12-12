@@ -85,7 +85,7 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | Skill | What it does | From |
 | --- | --- | --- |
 | [claude-code-review](skills/claude-code-review) | Runs Claude Code's review, checks each finding against the code and my intent, and fixes the ones that hold up. Claude Code only. | Mine |
-| [council](skills/council) | Runs multi-model reviews with Claude Opus, GPT Sol, and Gemini 4 Neon by default, or any models I name. It scores each round and repeats until they sign off. | Theo Browne, edited |
+| [council](skills/council) | Runs multi-model reviews with Claude Opus, GPT-6.3 Astra, and Gemini 4 Neon by default, or any models I name. It scores each round and repeats until they sign off. | Theo Browne, edited |
 | [file-pr](skills/file-pr) | Opens a concise pull request. | Theo Browne, edited |
 | [before-and-after](skills/before-and-after) | Lays out before-and-after screenshots and videos side by side in a PR description. | Mine, with layouts from Vercel Labs |
 | [pr-writing](skills/pr-writing) | Structures a PR description with a short summary, optional reviewer details, and evidence. | HugoRCD, edited |

@@ -67,7 +67,7 @@ export default defineConfig({
 		},
 		council: {
 			upstream: `${tstack}/skills/council`,
-			changes: `Uses Gemini 4 Neon instead of Gemini Pro as the third default model. Members the user names replace the default, regardless of count or provider. ${addedCodexMetadata}`,
+			changes: `Uses GPT-6.3 Astra instead of GPT Sol and Gemini 4 Neon instead of Gemini Pro. Members the user names replace the default, regardless of count or provider. ${addedCodexMetadata}`,
 		},
 		"create-formal-verification-skill": {
 			upstream: `${pstack}/skills/create-formal-verification-skill`,
