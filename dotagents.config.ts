@@ -77,6 +77,9 @@ export default defineConfig({
 			upstream: `${pstack}/skills/create-verification-skill`,
 			changes: `Writes the generated verify skill to .agents/skills instead of .cursor/skills. ${addedCodexMetadata}`,
 		},
+		"domain-modeling": {
+			upstream: `${mattpocock}/skills/engineering/domain-modeling`,
+		},
 		"eas-app-stores": {
 			upstream: `${expo}/skills/eas-app-stores`,
 		},
