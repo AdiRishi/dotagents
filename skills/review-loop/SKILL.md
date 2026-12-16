@@ -71,11 +71,14 @@ Round 1 brief (T3 children get no history):
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
 Repo: <abs path> Base: <sha> Intent: <intent> Out of scope: <scope> Checks: <results>
 See: git diff <base> [-- <paths>]; git status --short (read untracked).
-Read the surrounding code. For each bug, trace a realistic trigger through
-the change to an observable failure. Start with an existing caller, a
-supported use case, or an external input. Respect existing invariants and
-framework guarantees. Omit hypothetical callers, unsupported scenarios,
-and future requirements, even as nits.
+Read the surrounding code. Look for bugs, broken callers, and mismatches
+with the stated intent.
+
+For each bug, trace a realistic trigger through the change to an observable
+failure. Start with an existing caller, a supported use case, or an
+external input. Respect existing invariants and framework guarantees.
+Omit hypothetical callers, unsupported scenarios, and future requirements,
+even as nits.
 
 Skip style unless it hides a bug. Flag unnecessary code, guards, or tests
 and say what to delete or trim. Ask for a test only if you can name a
