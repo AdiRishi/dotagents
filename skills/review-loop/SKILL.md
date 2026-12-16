@@ -11,8 +11,8 @@ This is a workflow for making your code changes more correct before (or
 sometimes after) filing a pull request. tl;dr - use the reviewer model above
 to review your code in a loop.
 
-Make the most minimal possible changes to appease the reviewer. Be careful
-of scope creep and don't be scared to push back.
+Keep the simplest design that meets the requirements. Treat findings as
+claims to verify. Never add complexity just to secure approval.
 
 ## Budget
 
@@ -71,32 +71,41 @@ Round 1 brief (T3 children get no history):
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
 Repo: <abs path> Base: <sha> Intent: <intent> Out of scope: <scope> Checks: <results>
 See: git diff <base> [-- <paths>]; git status --short (read untracked).
-Read surrounding code. Find bugs, broken callers, mismatch with intent.
-Skip style unless it hides a bug. Hold to the smallest change. Flag code,
-guards, or low-value/redundant tests the intent does not need (name the fix:
-delete, trim, or fold). Do not ask for permanent tests on rare cases, UI
-polish, or nits; ask for a test only when you name the realistic future
-regression and why existing checks miss it. Other paths, rare cases, small
-perf, extra compat: nits.
-blocker = intended case wrong. should = real bug callers will hit, in intent. nit = rest.
+Read the surrounding code. For each bug, trace a realistic trigger through
+the change to an observable failure. Start with an existing caller, a
+supported use case, or an external input. Respect existing invariants and
+framework guarantees. Omit hypothetical callers, unsupported scenarios,
+and future requirements, even as nits.
+
+Skip style unless it hides a bug. Flag unnecessary code, guards, or tests
+and say what to delete or trim. Ask for a test only if you can name a
+realistic regression and explain why existing checks miss it.
+
+Judge rare failures by their impact. Request changes only for a blocker
+or should.
+blocker = breaks intended behavior. should = other material bug in scope.
+nit = minor cost, extra compatibility, or other optional change.
 Reply:
 VERDICT: APPROVE or CHANGES
-S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion> (stable ids)
+S1 [blocker|should|nit] <file>:<line> <trigger, path, failure or what to trim>. Fix: <suggestion> (stable ids)
 ```
 
 ## 3. Answer findings
 
-Check each finding and severity yourself. Another path, rare case, small
-cost, or a bare "add a test" ask that does not clear the repo's testing bar
-is a nit, whatever label it came with.
+Verify the trigger, failure, and severity yourself. Would you make this
+change without the reviewer's suggestion? Does the impact justify the
+added complexity?
 
+- Unsupported: decline in one line, regardless of severity. Do not add
+  code, tests, or follow-up work. Reopen only with new evidence.
 - Agree: smallest fix. Prefer delete or narrow over new lock, cache,
-  helper, or option. Fix the case that happened and prove the fix (repro,
+  helper, or option. Fix the verified failure and prove the fix (repro,
   throwaway test, or runtime check). Commit a permanent test only if it
   clears the repo's testing bar; delete throwaway repro tests after
   verifying. Never add tests to satisfy a nit or optional suggestion.
 - Disagree: say why, with evidence (file:line, test, output).
-- Out of scope or nit: decline in one line. List as follow-up.
+- Out of scope or nit: decline in one line. List only verified issues as
+  follow-ups.
 
 Update the ledger. Re-run checks and `git diff --shortstat <base>`. If
 review grew the diff, cut first. Do not agree just to end the loop.

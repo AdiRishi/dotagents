@@ -214,7 +214,7 @@ export default defineConfig({
 		},
 		"review-loop": {
 			upstream: `${tstack}/skills/sol-loop`,
-			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
+			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Replaced the instruction to appease the reviewer with a requirement to verify findings. The reviewer must trace bugs to observable failures and judge rare cases by impact. The author declines unsupported claims without adding code, tests, or follow-ups unless new evidence warrants reconsideration. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
 		},
 		statechart: {
 			upstream: `${pstack}/skills/statechart`,
