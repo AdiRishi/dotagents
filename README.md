@@ -33,6 +33,7 @@ Skills marked "Mine" were written for this repository. The rest come from other 
 | [grilling](skills/grilling) | Questions me about a plan or decision until every open detail is settled. | Matt Pocock |
 | [wayfinder](skills/wayfinder) | Breaks work that is too large for one session into decision tickets on an issue tracker, then works through them one at a time. | Matt Pocock |
 | [codebase-design](skills/codebase-design) | Gives agents a shared vocabulary for designing deep modules and deciding where module boundaries belong. | Matt Pocock |
+| [domain-modeling](skills/domain-modeling) | Clarifies domain terms, updates the project glossary, and records architectural decisions. | Matt Pocock |
 | [improve](skills/improve) | Audits a codebase and writes self-contained implementation plans for a cheaper agent to execute. It never edits code itself. | shadcn, edited |
 | [engineering-principles](skills/engineering-principles) | Indexes 24 engineering principles, such as "fix root causes" and "subtract before you add", and loads each one only when it applies. | Mine, with pstack's principles |
 
