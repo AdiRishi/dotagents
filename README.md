@@ -59,7 +59,7 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | Data, web, and SDK | [expo-data-fetching](skills/expo-data-fetching), [expo-dom](skills/expo-dom), [expo-web-to-native](skills/expo-web-to-native), [expo-examples](skills/expo-examples), [expo-upgrade](skills/expo-upgrade) | Data fetching, Expo DOM webviews, web-to-native migration, `with-*` integration examples, and SDK upgrades. |
 | Native integration | [expo-module](skills/expo-module), [expo-brownfield](skills/expo-brownfield), [expo-dev-client](skills/expo-dev-client), [expo-app-clip](skills/expo-app-clip) | Swift and Kotlin native modules, brownfield apps, custom development clients, and iOS App Clips. |
 | EAS | [eas-app-stores](skills/eas-app-stores), [eas-hosting](skills/eas-hosting), [eas-workflows](skills/eas-workflows), [eas-observe](skills/eas-observe), [eas-update](skills/eas-update), [eas-update-insights](skills/eas-update-insights), [eas-simulator](skills/eas-simulator) | Paid Expo Application Services for store builds and submissions, web hosting, CI and CD workflows, app metrics, over-the-air updates, update health, and remote simulators. |
-| Experimental | [expo-mascot](skills/expo-mascot), [expo-migrate-module](skills/expo-migrate-module) | Animated Rive mascots and Swift module migration to Expo Modules API 2.0 macros, from Expo's experimental plugin. |
+| Experimental | [expo-mascot](skills/expo-mascot), [expo-migrate-module](skills/expo-migrate-module) | Animated Rive mascots and Swift or Kotlin module migration to Expo Modules API 2.0, from Expo's experimental plugin. |
 
 ### Coordinate agents
 
