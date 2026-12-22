@@ -163,7 +163,7 @@ export default defineConfig({
 		"file-pr": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream: `${tstack}/skills/file-pr`,
-			changes: `Moved the guidance and examples for the PR description opening to pr-writing, and refers to that skill instead. ${addedCodexMetadata}`,
+			changes: `Replaced upstream's title guidance, which asked for a title that explains why the change matters, with a Title section. It asks for a literal title that names the main change and takes only the format from earlier PRs. Moved the guidance and examples for the PR description opening to pr-writing, and refers to that skill instead. ${addedCodexMetadata}`,
 		},
 		"frontend-design": {
 			upstream:

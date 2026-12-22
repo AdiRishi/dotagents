@@ -9,17 +9,51 @@ Before filing, check whether a PR for this branch already exists. Review the
 diff locally against the base branch (usually `origin/main`) to make sure its
 contents match the goal.
 
-PR titles usually become commit messages, so follow the repository's title
-conventions. Look at recently merged PRs and Git history for examples. Prefer a
-concise, human-readable title that explains why the change matters:
+## Title
 
-BAD
+The title says what the PR does. Write it for someone who knows the product but
+has not seen the diff, the description, or this conversation. From the title
+alone, they should be able to say what changed and where.
+
+- **Name the change.** Say which feature or component changed and what is
+  different about it. For a fix, name the failure that people saw. Leave the
+  reasons and benefits to the description.
+- **Use literal words.** Use the names that appear in the product, and describe
+  the behavior itself rather than a metaphor or a theme for it.
+- **Pick the main change.** Name the one that the PR exists for and leave the
+  rest to the description. When the changes are equal parts of one project, name
+  the project.
+- **Keep it short.** Aim for 60 characters or fewer after any prefix.
+
+BAD: gives the benefit, but not the change
+
+> ❌ fix(billing): keep charging customers whose carts hold a retired coupon
+
+GOOD
+
+> ✅ fix(billing): ignore retired coupons instead of failing checkout
+
+BAD: a figure of speech that only the author can decode
+
+> ❌ fix: stop shipping labels from running ahead of the warehouse
+
+GOOD
+
+> ✅ fix(shipping): block label printing until an order is packed
+
+BAD: names a mechanism, but not what it does
 
 > ❌ perf(server): negotiate permessage-deflate on the websocket
 
 GOOD
 
-> ✅ perf(server): cut websocket frame size by 70%+ with gzipping
+> ✅ perf(server): compress websocket messages
+
+PR titles usually become commit messages, so match the repository's prefix,
+scope, and capitalization. Take only that format from earlier PRs and commits,
+including the commits on this branch, and write the wording from the rules above.
+
+## Description
 
 When writing the description, use the `pr-writing` skill.
 
