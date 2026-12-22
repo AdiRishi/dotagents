@@ -32,7 +32,7 @@ export default defineConfig({
 		"agent-browser": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream:
-				"https://github.com/vercel-labs/agent-browser/tree/53384771fbafc261ba67608ac806dd5aa70b84f0/skills/agent-browser",
+				"https://github.com/vercel-labs/agent-browser/tree/4afc37cda839e2b6c6811c8967cfea98e8193492/skills/agent-browser",
 			changes: addedCodexMetadata,
 		},
 		"agent-device": {
