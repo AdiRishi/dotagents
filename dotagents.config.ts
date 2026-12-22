@@ -66,8 +66,8 @@ export default defineConfig({
 			upstream: `${mattpocock}/skills/engineering/codebase-design`,
 		},
 		council: {
-			upstream: `${tstack}/skills/council`,
-			changes: `Uses GPT-6.3 Astra instead of GPT Sol and Gemini 4 Neon instead of Gemini Pro. Members the user names replace the default, regardless of count or provider. ${addedCodexMetadata}`,
+			upstream: "https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills/council",
+			changes: `Defaults to the latest flagship from each provider. Names GPT-6.3 Astra instead of GPT Sol and Gemini 4 Neon instead of Gemini Pro. Members the user names replace the default, regardless of count or provider. ${addedCodexMetadata}`,
 		},
 		"create-formal-verification-skill": {
 			upstream: `${pstack}/skills/create-formal-verification-skill`,
