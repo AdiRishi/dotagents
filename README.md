@@ -59,7 +59,7 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | Data, web, and SDK | [expo-data-fetching](skills/expo-data-fetching), [expo-dom](skills/expo-dom), [expo-web-to-native](skills/expo-web-to-native), [expo-examples](skills/expo-examples), [expo-upgrade](skills/expo-upgrade) | Data fetching, Expo DOM webviews, web-to-native migration, `with-*` integration examples, and SDK upgrades. |
 | Native integration | [expo-module](skills/expo-module), [expo-brownfield](skills/expo-brownfield), [expo-dev-client](skills/expo-dev-client), [expo-app-clip](skills/expo-app-clip) | Swift and Kotlin native modules, brownfield apps, custom development clients, and iOS App Clips. |
 | EAS | [eas-app-stores](skills/eas-app-stores), [eas-hosting](skills/eas-hosting), [eas-workflows](skills/eas-workflows), [eas-observe](skills/eas-observe), [eas-update](skills/eas-update), [eas-update-insights](skills/eas-update-insights), [eas-simulator](skills/eas-simulator) | Paid Expo Application Services for store builds and submissions, web hosting, CI and CD workflows, app metrics, over-the-air updates, update health, and remote simulators. |
-| Experimental | [expo-mascot](skills/expo-mascot), [expo-migrate-module](skills/expo-migrate-module) | Animated Rive mascots and Swift module migration to Expo Modules API 2.0 macros, from Expo's experimental plugin. |
+| Experimental | [expo-mascot](skills/expo-mascot), [expo-migrate-module](skills/expo-migrate-module) | Animated Rive mascots and Swift or Kotlin module migration to Expo Modules API 2.0, from Expo's experimental plugin. |
 
 ### Coordinate agents
 
@@ -93,7 +93,7 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | [babysit-pr](skills/babysit-pr) | Watches a pull request through review and CI. | Theo Browne |
 | [review-loop](skills/review-loop) | Runs up to three rounds of code review with GPT-6.3 Astra by default and makes the smallest fix for each finding that holds up. | Theo Browne, edited |
 | [full-send](skills/full-send) | Ships a change to merge while I am away. It proves the change, runs review-loop, opens and babysits the PR, and merges once checks and reviews pass. | Theo Browne, edited |
-| [full-stop](skills/full-stop) | Follows the same workflow as full-send, but leaves the PR open for me to merge. | Theo Browne |
+| [full-stop](skills/full-stop) | Proves the change, runs review-loop, then opens and babysits the PR until it is ready for me to merge. It marks the PR as a draft when I push back. | Theo Browne, edited |
 | [leaving-pr-comments](skills/leaving-pr-comments) | Adds an attribution callout to agent-authored GitHub comments and keeps replies direct and concise. | Theo Browne |
 
 ### Write and explain

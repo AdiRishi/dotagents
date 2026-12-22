@@ -1,10 +1,10 @@
 import { defineConfig } from "./cli/src/config.ts";
 
-const tstack = "https://github.com/t3dotgg/tstack/tree/1a1d7b076a633d31a33b2f3b984b7f9a9351246d";
+const tstack = "https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414";
 const pstack = "https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/pstack";
-const mattpocock = "https://github.com/mattpocock/skills/tree/9169c92c5e536f285f006f878095963b4afc675e";
-const expo = "https://github.com/expo/skills/tree/73052129b6d06f19b5687235cda582ab8d085cf3/plugins/expo";
-const expoExperiments = "https://github.com/expo/skills/tree/73052129b6d06f19b5687235cda582ab8d085cf3/plugins/expo-experiments";
+const mattpocock = "https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb";
+const expo = "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo";
+const expoExperiments = "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo-experiments";
 const addedCodexMetadata = "Added agents/openai.yaml.";
 
 export default defineConfig({
@@ -32,18 +32,18 @@ export default defineConfig({
 		"agent-browser": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream:
-				"https://github.com/vercel-labs/agent-browser/tree/53384771fbafc261ba67608ac806dd5aa70b84f0/skills/agent-browser",
+				"https://github.com/vercel-labs/agent-browser/tree/4afc37cda839e2b6c6811c8967cfea98e8193492/skills/agent-browser",
 			changes: addedCodexMetadata,
 		},
 		"agent-device": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream:
-				"https://github.com/callstack/agent-device/tree/553bde650fd584bd08120400c850efb3b4a0c52d/skills/agent-device",
+				"https://github.com/callstack/agent-device/tree/2ef50960cf45aa02636bed9ae3dd31943b2815d0/skills/agent-device",
 			changes: addedCodexMetadata,
 		},
 		"android-cli": {
 			upstream:
-				"https://github.com/android/skills/tree/3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9/devtools/android-cli",
+				"https://github.com/android/skills/tree/8e780adf75c24cefcd8d0f239c4b9cd0a4227724/devtools/android-cli",
 			changes: `Added LICENSE.txt from the repository root, which SKILL.md's license field points to. ${addedCodexMetadata}`,
 		},
 		"babysit-pr": {
@@ -56,7 +56,7 @@ export default defineConfig({
 		},
 		"cf-cli": {
 			upstream:
-				"https://github.com/cloudflare/skills/tree/47dfc2ce969bf62acf8bc231198ade4bb02712e0/skills/cf-cli",
+				"https://github.com/cloudflare/skills/tree/632f781b4a1f889050af7dbf70e83375135ba1ad/skills/cf-cli",
 			changes: addedCodexMetadata,
 		},
 		"claude-code-review": {
@@ -66,7 +66,7 @@ export default defineConfig({
 			upstream: `${mattpocock}/skills/engineering/codebase-design`,
 		},
 		council: {
-			upstream: "https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills/council",
+			upstream: `${tstack}/skills/council`,
 			changes: `Defaults to the latest flagship from each provider. Names GPT-6.3 Astra instead of GPT Sol and Gemini 4 Neon instead of Gemini Pro. Members the user names replace the default, regardless of count or provider. ${addedCodexMetadata}`,
 		},
 		"create-formal-verification-skill": {
@@ -172,10 +172,11 @@ export default defineConfig({
 		},
 		"full-send": {
 			upstream: `${tstack}/skills/full-send`,
-			changes: "Step 3 invokes review-loop instead of sol-loop.",
+			changes: "Added a step that runs review-loop before opening the PR.",
 		},
 		"full-stop": {
 			upstream: `${tstack}/skills/full-stop`,
+			changes: "Added a step that runs review-loop before opening the PR.",
 		},
 		"game-development": {
 			harnesses: ["codex"],
@@ -214,7 +215,7 @@ export default defineConfig({
 		},
 		"review-loop": {
 			upstream: `${tstack}/skills/sol-loop`,
-			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Replaced the instruction to appease the reviewer with a requirement to verify findings. The reviewer must trace bugs to observable failures and judge rare cases by impact. The author declines unsupported claims without adding code, tests, or follow-ups unless new evidence warrants reconsideration. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
+			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra. The Reviewer section resolves the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents, and reports a blocker instead of substituting a model. Replaced the instruction to appease the reviewer with a requirement to verify findings. The reviewer must trace bugs to observable failures and judge rare cases by impact. The author declines unsupported claims without adding code, tests, or follow-ups unless new evidence warrants reconsideration. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
 		},
 		statechart: {
 			upstream: `${pstack}/skills/statechart`,
@@ -235,7 +236,7 @@ export default defineConfig({
 		},
 		"ui-sdk": {
 			upstream:
-				"https://github.com/vercel-labs/ui/tree/c0159a7b85296523d00d1b33225af871ec8062c1/packages/core/skills/ui-sdk",
+				"https://github.com/vercel-labs/ui/tree/c6507be6c850ecf69147101ec01d8b8aeff181c6/packages/core/skills/ui-sdk",
 			changes: `Added LICENSE.txt from the repository root, because the Apache 2.0 license requires a copy with each redistribution. ${addedCodexMetadata}`,
 		},
 		unslop: {
