@@ -38,7 +38,7 @@ export default defineConfig({
 		"agent-device": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream:
-				"https://github.com/callstack/agent-device/tree/553bde650fd584bd08120400c850efb3b4a0c52d/skills/agent-device",
+				"https://github.com/callstack/agent-device/tree/2ef50960cf45aa02636bed9ae3dd31943b2815d0/skills/agent-device",
 			changes: addedCodexMetadata,
 		},
 		"android-cli": {
