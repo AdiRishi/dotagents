@@ -1,6 +1,6 @@
 import { defineConfig } from "./cli/src/config.ts";
 
-const tstack = "https://github.com/t3dotgg/tstack/tree/1a1d7b076a633d31a33b2f3b984b7f9a9351246d";
+const tstack = "https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414";
 const pstack = "https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3a20dcdbcb2320a8/pstack";
 const mattpocock = "https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb";
 const expo = "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo";
@@ -66,7 +66,7 @@ export default defineConfig({
 			upstream: `${mattpocock}/skills/engineering/codebase-design`,
 		},
 		council: {
-			upstream: "https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills/council",
+			upstream: `${tstack}/skills/council`,
 			changes: `Defaults to the latest flagship from each provider. Names GPT-6.3 Astra instead of GPT Sol and Gemini 4 Neon instead of Gemini Pro. Members the user names replace the default, regardless of count or provider. ${addedCodexMetadata}`,
 		},
 		"create-formal-verification-skill": {
@@ -172,10 +172,11 @@ export default defineConfig({
 		},
 		"full-send": {
 			upstream: `${tstack}/skills/full-send`,
-			changes: "Step 3 invokes review-loop instead of sol-loop.",
+			changes: "Added a step that runs review-loop before opening the PR.",
 		},
 		"full-stop": {
 			upstream: `${tstack}/skills/full-stop`,
+			changes: "Added a step that runs review-loop before opening the PR.",
 		},
 		"game-development": {
 			harnesses: ["codex"],
@@ -214,7 +215,7 @@ export default defineConfig({
 		},
 		"review-loop": {
 			upstream: `${tstack}/skills/sol-loop`,
-			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra. Updated section 2 to resolve the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents. Replaced the instruction to appease the reviewer with a requirement to verify findings. The reviewer must trace bugs to observable failures and judge rare cases by impact. The author declines unsupported claims without adding code, tests, or follow-ups unless new evidence warrants reconsideration. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
+			changes: `Renamed from sol-loop to review-loop and replaced hardcoded GPT Sol references with a configurable reviewer model declared at the top of SKILL.md, currently GPT-6.3 Astra. The Reviewer section resolves the configured reviewer model across T3 providers, preferring its native provider when more than one offers it, and across native or custom subagents, and reports a blocker instead of substituting a model. Replaced the instruction to appease the reviewer with a requirement to verify findings. The reviewer must trace bugs to observable failures and judge rare cases by impact. The author declines unsupported claims without adding code, tests, or follow-ups unless new evidence warrants reconsideration. Updated the PR note to "Reviewed with review-loop: <N> rounds with <model>. Verdict: approved". ${addedCodexMetadata}`,
 		},
 		statechart: {
 			upstream: `${pstack}/skills/statechart`,
