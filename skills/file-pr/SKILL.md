@@ -11,47 +11,81 @@ contents match the goal.
 
 ## Title
 
-The title says what the PR does. Write it for someone who knows the product but
-has not seen the diff, the description, or this conversation. From the title
-alone, they should be able to say what changed and where.
+These rules cover the titles of both pull requests and commits.
 
-- **Name the change.** Say which feature or component changed and what is
-  different about it. For a fix, name the failure that people saw. Leave the
-  reasons and benefits to the description.
+Write every title as `type(area): description`. The description names the result
+that the change exists to deliver. Write it for someone who knows the product
+but has not seen the diff, the PR description, or this conversation.
+
+### Format
+
+- **Type.** Use a Conventional Commits type, such as `feat`, `fix`, `refactor`,
+  `docs`, `test`, or `chore`.
+- **Area.** Give exactly one: the part of the product or codebase that changed,
+  such as `auth`, `billing`, or `deps`. When a change touches several, use the
+  one it mainly exists for. Reuse an area name from the repository's history
+  when one fits, and name the area yourself when none does.
+- **Breaking changes.** Add `!` before the colon only when the change breaks
+  something that has already been released, such as a published package or a
+  live API. Before the first release, no change is breaking.
+- **Description.** Start with a lowercase imperative verb and leave out the final
+  period. Aim for 60 characters or fewer after the prefix.
+
+Take only area names from earlier titles. Use this format even when those titles
+are mixed or have no areas. The exception is a repository that sets its own
+format in writing, such as in a contributing guide or a commit linter.
+
+### Intent
+
+- **Name the result.** Say what someone can now do, or what no longer goes
+  wrong. When only developers notice the change, say what is different for them.
+  A part of the change, or the technique behind it, is too low. A benefit that
+  doesn't say what is different is too high.
+- **Name one result.** When a change has several parts, name what they achieve
+  together. If that only gives you a vague theme, name the most important result
+  instead. Leave the rest to the PR description or the commit body.
+- **Be specific.** If the title could also describe a different PR, say more
+  exactly what changed.
 - **Use literal words.** Use the names that appear in the product, and describe
   the behavior itself rather than a metaphor or a theme for it.
-- **Pick the main change.** Name the one that the PR exists for and leave the
-  rest to the description. When the changes are equal parts of one project, name
-  the project.
-- **Keep it short.** Aim for 60 characters or fewer after any prefix.
 
-BAD: gives the benefit, but not the change
+### Good and bad titles
 
-> ❌ fix(billing): keep charging customers whose carts hold a retired coupon
+The type and area are missing, so nobody can see which part changed:
 
-GOOD
+- ❌ `Let visitors sign in with emailed codes on both hosts`
+- ✅ `feat(auth): sign visitors in with emailed codes`
 
-> ✅ fix(billing): ignore retired coupons instead of failing checkout
+It has several areas. The files hold sales, so the area is `payments`:
 
-BAD: a figure of speech that only the author can decode
+- ❌ `feat(orders,payments,commerce): give the bookkeeper files of what was sold`
+- ✅ `feat(payments): let staff download sales as CSV files`
 
-> ❌ fix: stop shipping labels from running ahead of the warehouse
+It lists the parts instead of what they achieve together. It also has a `!`,
+although the product was never released:
 
-GOOD
+- ❌ `feat(commerce)!: stock codes, categories, and an order that staff choose`
+- ✅ `feat(commerce): let staff organise products in the store`
 
-> ✅ fix(shipping): block label printing until an order is packed
+Too low. It names the technique, but not what stopped going wrong:
 
-BAD: names a mechanism, but not what it does
+- ❌ `fix(deploy): read builds with older compatibility dates`
+- ✅ `fix(deploy): keep existing sites deployable after an upgrade`
 
-> ❌ perf(server): negotiate permessage-deflate on the websocket
+Too high. It gives the benefit, but not what changed:
 
-GOOD
+- ❌ `fix(billing): keep charging customers whose carts hold a retired coupon`
+- ✅ `fix(billing): ignore retired coupons instead of failing checkout`
 
-> ✅ perf(server): compress websocket messages
+It is vague. It says how the problems were found, but not what they were:
 
-PR titles usually become commit messages, so match the repository's prefix,
-scope, and capitalization. Take only that format from earlier PRs and commits,
-including the commits on this branch, and write the wording from the rules above.
+- ❌ `fix(deploy): remove what got in the way of running a clinic site`
+- ✅ `fix(deploy): refuse releases that hide saved values`
+
+It uses a figure of speech that only the author can decode:
+
+- ❌ `fix(shipping): stop labels from running ahead of the warehouse`
+- ✅ `fix(shipping): block label printing until an order is packed`
 
 ## Description
 
