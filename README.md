@@ -90,7 +90,8 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | [file-pr](skills/file-pr) | Opens a concise pull request. | Theo Browne, edited |
 | [before-and-after](skills/before-and-after) | Lays out before-and-after screenshots and videos side by side in a PR description. | Mine, with layouts from Vercel Labs |
 | [pr-writing](skills/pr-writing) | Structures a PR description with a short summary, optional reviewer details, and evidence. | HugoRCD, edited |
-| [babysit-pr](skills/babysit-pr) | Watches a pull request through review and CI. | Theo Browne |
+| [explain-pr](skills/explain-pr) | Publishes a visual page to a PR's Artifacts tab that explains what the change is for, how its parts fit together, and what it does to the rest of the system. | Mine |
+| [babysit-pr](skills/babysit-pr) | Watches a pull request through review and CI. | Theo Browne, edited |
 | [review-loop](skills/review-loop) | Runs up to three rounds of code review with GPT-6.3 Astra by default and makes the smallest fix for each finding that holds up. | Theo Browne, edited |
 | [full-send](skills/full-send) | Ships a change to merge while I am away. It proves the change, runs review-loop, opens and babysits the PR, and merges once checks and reviews pass. | Theo Browne, edited |
 | [full-stop](skills/full-stop) | Proves the change, runs review-loop, then opens and babysits the PR until it is ready for me to merge. It marks the PR as a draft when I push back. | Theo Browne, edited |

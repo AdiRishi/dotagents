@@ -49,7 +49,7 @@ export default defineConfig({
 		"babysit-pr": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream: `${tstack}/skills/babysit-pr`,
-			changes: addedCodexMetadata,
+			changes: `Added a step that updates the explain-pr artifact after review commits. ${addedCodexMetadata}`,
 		},
 		"before-and-after": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
@@ -105,6 +105,9 @@ export default defineConfig({
 			upstream: `${pstack}/skills`,
 			changes:
 				"Combines pstack's principle-* skills and benchmark-checklist into one skill. Each references/<name>.md is a copy of pstack/skills/<name>/SKILL.md. Links to other principles point to their reference files, and mentions of pstack skills and playbooks that this repository does not have are removed. SKILL.md, the index that says when each principle applies, and agents/openai.yaml are written here.",
+		},
+		"explain-pr": {
+			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 		},
 		"expo-animation": {
 			upstream: `${expo}/skills/expo-animation`,
@@ -163,7 +166,7 @@ export default defineConfig({
 		"file-pr": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 			upstream: `${tstack}/skills/file-pr`,
-			changes: `Replaced upstream's title guidance, which asked for a title that explains why the change matters, with a Title section. It asks for a literal title that names the main change and takes only the format from earlier PRs. Moved the guidance and examples for the PR description opening to pr-writing, and refers to that skill instead. ${addedCodexMetadata}`,
+			changes: `Replaced upstream's title guidance, which asked for a title that explains why the change matters, with a Title section. It asks for a literal title that names the main change and takes only the format from earlier PRs. Moved the guidance and examples for the PR description opening to pr-writing, and refers to that skill instead. Added a paragraph that says when to use explain-pr. ${addedCodexMetadata}`,
 		},
 		"frontend-design": {
 			upstream:
