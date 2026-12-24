@@ -72,6 +72,8 @@ Name branches with the Conventional Branch format, `<type>/<description>`, unles
 
 Commit at meaningful, reviewable checkpoints. Keep unrelated changes separate. Use messages that describe the behavior or design change, and order commits so the history explains the implementation.
 
+Before you write a commit title, load the `file-pr` skill and follow its Title section. This applies even when you are not opening a pull request.
+
 ### Pushes
 
 Pushes to an open PR can trigger paid reviews. Keep related commits local while you work through the current task or set of feedback. Push them together once that work is complete. Judge that point from the conversation and push without asking for permission or waiting for hypothetical feedback.
