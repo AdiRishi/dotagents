@@ -5,7 +5,7 @@ description: Use when the user says "review loop".
 
 # review-loop
 
-Reviewer model: GPT-6.3 Astra.
+Reviewer model: Claude Opus 5.6.
 
 Have a second model review your code in a loop before (or after) opening a PR.
 
