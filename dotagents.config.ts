@@ -5,6 +5,7 @@ const pstack = "https://github.com/cursor/plugins/tree/ecaecf2a4bcdf75d2e0ebfcd3
 const mattpocock = "https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb";
 const expo = "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo";
 const expoExperiments = "https://github.com/expo/skills/tree/759923e0f388dbdab41d014a47fbf87a74bf6621/plugins/expo-experiments";
+const videojs = "https://github.com/videojs/skills/tree/66afaeb4508f324b0b554700d52cb6a5a7a5b14c";
 const addedCodexMetadata = "Added agents/openai.yaml.";
 
 export default defineConfig({
@@ -245,6 +246,18 @@ export default defineConfig({
 		unslop: {
 			upstream: `${pstack}/skills/unslop`,
 			changes: `Removed disable-model-invocation so the model can invoke the skill. The description keeps "Must always apply." so the model loads the skill for all writing. Upstream dropped that sentence in bc697d0. ${addedCodexMetadata}`,
+		},
+		videojs: {
+			upstream: `${videojs}/skills/videojs`,
+			changes: addedCodexMetadata,
+		},
+		"videojs-skin": {
+			upstream: `${videojs}/skills/videojs-skin`,
+			changes: addedCodexMetadata,
+		},
+		"videojs-ui": {
+			upstream: `${videojs}/skills/videojs-ui`,
+			changes: addedCodexMetadata,
 		},
 		"walk-me-through": {},
 		wayfinder: {

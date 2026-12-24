@@ -45,6 +45,9 @@ Skills marked "Mine" were written for this repository. The rest come from other 
 | [frontend-design](skills/frontend-design) | Guides visual direction and typography for new UI so it does not look like a default template. | Anthropic |
 | [game-development](skills/game-development) | Builds games from an experience brief and art direction through playable slices, where I judge how the game feels. Codex only. | Mine |
 | [ui-sdk](skills/ui-sdk) | Builds web interfaces from ui-sdk's unstyled, accessible components, builds missing components from its behaviors, and tests keyboard, focus, and ARIA. | Vercel |
+| [videojs](skills/videojs) | Builds video and audio players with Video.js 10 and migrates Video.js 8 projects, using docs that match the installed version. | Video.js |
+| [videojs-ui](skills/videojs-ui) | Builds and reviews player controls, menus, icons, and motion for UI that sits over moving video. | Video.js |
+| [videojs-skin](skills/videojs-skin) | Designs a custom player skin in its own project, with a workbench that previews it across sizes, languages, and playback states. | Video.js |
 | [typesafe-ai](skills/typesafe-ai) | Replaces prompt-and-parse steps with TypeSafe's typed AI judgments. | TypeSafe AI |
 | [cf-cli](skills/cf-cli) | Runs Cloudflare's `cf` CLI for DNS, Workers, D1, KV, and R2. | Cloudflare |
 | [android-cli](skills/android-cli) | Runs Google's `android` CLI to create projects, manage the SDK and emulators, run apps on devices, and install more Android skills. | Google |
@@ -163,5 +166,6 @@ This repository includes skills from:
 - [Theo Browne](https://github.com/t3dotgg/tstack), through tstack
 - [TypeSafe AI](https://github.com/typesafe-ai/skills)
 - [Vercel](https://github.com/vercel-labs)
+- [Video.js](https://github.com/videojs/skills)
 
 Thanks to all of them. My own skills and code use the [MIT license](./LICENSE).

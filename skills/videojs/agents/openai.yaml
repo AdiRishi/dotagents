@@ -1,0 +1,3 @@
+interface:
+  display_name: "Video.js"
+  short_description: "Build and migrate video and audio players with Video.js 10"
