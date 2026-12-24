@@ -12,5 +12,5 @@
 		"noEmit": true,
 		"skipLibCheck": true
 	},
-	"include": ["dotagents.config.ts", "cli"]
+	"include": ["dotagents.config.ts", "cli", "skills/explain-pr/scripts"]
 }

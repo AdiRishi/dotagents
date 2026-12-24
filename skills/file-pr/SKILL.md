@@ -79,5 +79,10 @@ because the GraphQL rate limit is used up, open it through REST with
 `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`. If the user also asked
 to babysit it, continue with the `babysit-pr` skill.
 
+Once the PR is open, use the `explain-pr` skill if a reviewer could only
+understand the change by piecing several files together. Judge that by how many
+ideas the change has and how they connect, not by its size: a large dependency
+update needs no explanation.
+
 Do not post a follow-up PR comment unless it serves the user's request. When a
 comment is needed, use the `leaving-pr-comments` skill.

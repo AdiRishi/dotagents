@@ -1,0 +1,3 @@
+interface:
+  display_name: "Explain PR"
+  short_description: "Explain a pull request as a visual walkthrough"

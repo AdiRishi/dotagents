@@ -43,6 +43,9 @@ when GraphQL is low.
 - Run `git fetch` and check `main` before calling the PR ready or merging
   (`watch_pull_request` alerts on conflicts, not `BEHIND`). Rebase if `BEHIND`,
   `DIRTY`, or if new base commits touch this PR's files.
+- If you pushed commits and `gh pr-artifact list <pr> --commit all` shows a
+  `How this PR works` artifact, follow "After more commits" in the `explain-pr`
+  skill before calling the PR ready.
 - If another PR makes this one obsolete, unwatch, report it, and ask before
   closing unless closure was authorized.
 - Merge only if explicitly requested; otherwise unwatch and report that the PR

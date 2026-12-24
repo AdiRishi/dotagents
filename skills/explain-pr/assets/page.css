@@ -1,0 +1,218 @@
+/* Grey is the system that was already there. A pen colour is one intent of the
+   change, and it means that intent everywhere on the page. */
+:root {
+	color-scheme: light dark;
+	--paper: #ffffff;
+	--sheet: #f4f6f8;
+	--ink: #17202b;
+	--soft: #526070;
+	--rule: #ccd4dc;
+	--pen-a: #1d5fd1;
+	--pen-b: #b3246f;
+	--pen-c: #14784a;
+	--pen-d: #a05a00;
+	--pen-e: #6a3fc9;
+	--wash: 11%;
+	--sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+	--mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--paper: #11171e;
+		--sheet: #1a222b;
+		--ink: #e5ebf1;
+		--soft: #9caab8;
+		--rule: #3a4652;
+		--pen-a: #7fb0ff;
+		--pen-b: #ff8fc4;
+		--pen-c: #64d29b;
+		--pen-d: #f0b254;
+		--pen-e: #bda4ff;
+		--wash: 17%;
+	}
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font: 400 1.0625rem/1.6 var(--sans);
+}
+main { max-width: 64rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+/* Pens. Set one on any element; everything inside inherits it. */
+.pen-a { --pen: var(--pen-a); --tip: url(#tip-a); }
+.pen-b { --pen: var(--pen-b); --tip: url(#tip-b); }
+.pen-c { --pen: var(--pen-c); --tip: url(#tip-c); }
+.pen-d { --pen: var(--pen-d); --tip: url(#tip-d); }
+.pen-e { --pen: var(--pen-e); --tip: url(#tip-e); }
+
+/* Text */
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; }
+h1 { max-width: 36ch; margin: 0 0 1rem; font-size: clamp(1.75rem, 4.5vw, 2.4rem); font-weight: 680; line-height: 1.1; letter-spacing: -0.028em; }
+h2 { max-width: 42rem; margin: 0 0 0.75rem; font-size: 1.55rem; font-weight: 660; line-height: 1.22; }
+h3 { margin: 2rem 0 0.5rem; font-size: 1.0625rem; font-weight: 660; line-height: 1.35; }
+p, ul, ol, dl { max-width: 42rem; margin: 0 0 1rem; }
+ul, ol { padding-left: 1.25rem; }
+li + li { margin-top: 0.4rem; }
+.lead { font-size: 1.175rem; line-height: 1.55; }
+.quiet { color: var(--soft); font-size: 0.925rem; }
+code { font-family: var(--mono); font-size: 0.875em; overflow-wrap: anywhere; }
+:not(pre) > code { padding: 0.1em 0.3em; border-radius: 4px; background: var(--sheet); }
+
+/* A reason nobody wrote down. Everything unmarked is stated or visible in the code. */
+.inferred { text-decoration: underline dotted 1.5px; text-decoration-color: var(--soft); text-underline-offset: 0.25em; }
+.inferred::after { content: " inferred"; display: inline-block; margin-left: 0.4em; color: var(--soft); font-size: 0.8em; font-style: italic; }
+
+/* Prose that points into a drawing */
+.ref { color: var(--pen); font-weight: 620; }
+
+/* An intent */
+.intent { margin-top: 4.5rem; }
+.tag {
+	display: inline-grid; place-items: center; flex: none;
+	width: 1.6rem; height: 1.6rem; border-radius: 50%;
+	background: var(--pen); color: var(--paper);
+	font: 700 0.875rem/1 var(--sans); letter-spacing: 0;
+}
+h2:has(> .tag) { display: flex; gap: 0.7rem; }
+h2 > .tag { width: 1.9rem; height: 1.9rem; font-size: 1rem; }
+
+/* Figures */
+figure { margin: 1.75rem 0 2rem; }
+figcaption { max-width: 42rem; margin-top: 0.75rem; color: var(--soft); font-size: 0.925rem; line-height: 1.5; }
+.draw { overflow-x: auto; padding: 1.25rem; border-radius: 10px; background: var(--sheet); }
+.draw > svg { display: block; width: 100%; min-width: 56rem; height: auto; margin: 0 auto; }
+.draw.narrow > svg { min-width: 0; max-width: 40rem; }
+.pair { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+.pair > * { min-width: 0; margin: 0; }
+.pair h3 { margin-top: 0; }
+.draw + .pair { margin-top: 1.25rem; }
+
+/* Drawing parts */
+svg text { fill: var(--ink); font: 400 14px/1 var(--sans); }
+.node rect, .node circle, .node path.shape { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+.node text { text-anchor: middle; font-weight: 600; }
+.node .sub, .note { fill: var(--soft); font-size: 12.5px; font-weight: 400; }
+.node .sub.mono, .note.mono { font-family: var(--mono); font-size: 12px; }
+.node .start { text-anchor: start; }
+.node .end { text-anchor: end; }
+.node[class*="pen-"] > rect, .node[class*="pen-"] > circle, .node[class*="pen-"] > path.shape {
+	fill: color-mix(in oklab, var(--pen) var(--wash), var(--paper)); stroke: var(--pen); stroke-width: 2;
+}
+.node.gone > rect { fill: none; stroke: var(--soft); stroke-dasharray: 5 4; }
+.zone { fill: none; stroke: var(--rule); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
+.note { paint-order: stroke; stroke: var(--sheet); stroke-width: 5px; stroke-linejoin: round; }
+.note[class*="pen-"] { fill: var(--pen); font-weight: 600; }
+.note.mid { text-anchor: middle; }
+.note.end { text-anchor: end; }
+.edge { fill: none; stroke: var(--soft); stroke-width: 1.5; marker-end: url(#tip); }
+.edge[class*="pen-"] { stroke: var(--pen); stroke-width: 2.25; marker-end: var(--tip); }
+.edge.gone { stroke-dasharray: 5 4; }
+.edge.both { marker-start: var(--tip, url(#tip)); }
+.edge.bare { marker-end: none; }
+.edge.flow { stroke-dasharray: 7 6; animation: flow 0.9s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -13; } }
+.dot circle { fill: var(--soft); stroke: none; }
+.dot[class*="pen-"] circle { fill: var(--pen); }
+.span { fill: color-mix(in oklab, var(--pen) var(--wash), var(--paper)); stroke: var(--pen); stroke-width: 2; }
+.dot text { fill: var(--paper); text-anchor: middle; font-size: 12px; font-weight: 700; }
+
+/* Scenes. A radio with class s1 to s6 selects a state; .on-N parts exist only in
+   the states they name, and .lit-N parts take their pen only in those states. */
+.pick { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.9rem; padding: 0; border: 0; }
+.pick legend { float: left; margin: 0.35rem 0.6rem 0 0; padding: 0; color: var(--soft); font-size: 0.925rem; }
+.pick label { position: relative; padding: 0.35rem 0.85rem; border: 1.5px solid var(--rule); border-radius: 7px; font-size: 0.95rem; font-weight: 560; line-height: 1.4; cursor: pointer; }
+.pick label:hover { border-color: var(--soft); }
+.pick input, .key input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.pick label:has(:checked) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.pick label:has(:focus-visible), .key label:has(:focus-visible) { outline: 3px solid var(--pen, var(--pen-a)); outline-offset: 2px; }
+
+.scene:has(.s1:checked) [class*="on-"]:not(.on-1),
+.scene:has(.s2:checked) [class*="on-"]:not(.on-2),
+.scene:has(.s3:checked) [class*="on-"]:not(.on-3),
+.scene:has(.s4:checked) [class*="on-"]:not(.on-4),
+.scene:has(.s5:checked) [class*="on-"]:not(.on-5),
+.scene:has(.s6:checked) [class*="on-"]:not(.on-6) { display: none; }
+
+svg [class*="on-"] { animation: arrive 0.35s ease-out; }
+@keyframes arrive { from { opacity: 0; } }
+
+.scene:has(.s1:checked) [class*="lit-"]:not(.lit-1),
+.scene:has(.s2:checked) [class*="lit-"]:not(.lit-2),
+.scene:has(.s3:checked) [class*="lit-"]:not(.lit-3),
+.scene:has(.s4:checked) [class*="lit-"]:not(.lit-4),
+.scene:has(.s5:checked) [class*="lit-"]:not(.lit-5),
+.scene:has(.s6:checked) [class*="lit-"]:not(.lit-6) { --pen: var(--rule); --tip: url(#tip); --wash: 0%; }
+
+/* The key: the intents in one line each. Choosing one fades the others in the drawing. */
+.key { display: grid; gap: 0.25rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); margin: 1.1rem 0 0; padding: 0; border: 0; list-style: none; max-width: none; }
+.key > li { margin: 0; }
+.key label, .key > li { position: relative; display: flex; gap: 0.75rem; padding: 0.6rem 0.7rem; border-radius: 8px; line-height: 1.45; cursor: pointer; }
+.key label:hover { background: var(--sheet); }
+.key label:has(:checked) { background: color-mix(in oklab, var(--pen, var(--soft)) var(--wash), var(--paper)); }
+.key strong { display: block; font-weight: 640; }
+.key span span { color: var(--soft); font-size: 0.95rem; }
+.key .all { justify-self: start; color: var(--soft); font-size: 0.95rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.key .all:has(:checked) { opacity: 0; pointer-events: none; }
+.draw svg > * { transition: opacity 0.2s; }
+/* State 1 is the system before the change, where no intent has a part to pick out. */
+.scene:not(:has(.s1:checked)):has(.f-a:checked) svg > :not(.pen-a):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-b:checked) svg > :not(.pen-b):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-c:checked) svg > :not(.pen-c):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-d:checked) svg > :not(.pen-d):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-e:checked) svg > :not(.pen-e):not(defs) { opacity: 0.18; }
+.scene:not(:has(.s1:checked)):has(.f-a:checked) svg > .node:not(.pen-a):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-b:checked) svg > .node:not(.pen-b):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-c:checked) svg > .node:not(.pen-c):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-d:checked) svg > .node:not(.pen-d):not(defs),
+.scene:not(:has(.s1:checked)):has(.f-e:checked) svg > .node:not(.pen-e):not(defs) { opacity: 0.45; }
+
+/* Tiles: many small equal things, where which ones light up is the point */
+.tiles { display: flex; flex-wrap: wrap; gap: 0.4rem; max-width: none; margin: 0; padding: 0; list-style: none; }
+.tiles > li { margin: 0; padding: 0.3rem 0.65rem; border: 1.5px solid var(--rule); border-radius: 5px; background: var(--paper); font-size: 0.9rem; line-height: 1.4; }
+.tiles > li[class*="pen-"] { border-color: var(--pen); background: color-mix(in oklab, var(--pen) var(--wash), var(--paper)); }
+
+.tiles > li.gone { border-style: dashed; background: none; color: var(--soft); text-decoration: line-through; }
+.tiles code { padding: 0; background: none; }
+
+/* Tables */
+.wide { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.975rem; line-height: 1.45; }
+th, td { padding: 0.65rem 1rem 0.65rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+thead th { color: var(--soft); font-size: 0.925rem; font-weight: 500; }
+tbody th { font-weight: 620; }
+td.was { color: var(--soft); }
+
+/* Code */
+pre { max-width: 100%; margin: 0 0 1rem; padding: 0.9rem 1.1rem; overflow-x: auto; border-radius: 8px; background: var(--sheet); font: 400 0.875rem/1.65 var(--mono); tab-size: 2; }
+pre code { font-size: 1em; overflow-wrap: normal; }
+pre mark { display: inline-block; min-width: calc(100% + 2.2rem); margin: 0 -1.1rem; padding: 0 1.1rem; box-shadow: inset 3px 0 var(--pen); background: color-mix(in oklab, var(--pen) var(--wash), transparent); color: inherit; }
+pre .c { color: var(--soft); }
+
+/* Proof: the code behind a claim, closed until someone wants it */
+.proof { max-width: 52rem; margin: 0 0 0.5rem; }
+.proof > summary { padding: 0.4rem 0; color: var(--soft); font-size: 0.95rem; cursor: pointer; }
+.proof > summary:hover { color: var(--ink); }
+.proof > summary code { background: none; padding: 0; }
+.proof[open] > summary { margin-bottom: 0.4rem; }
+
+/* A stand-in for a screen or a printed page, drawn from the real copy */
+.screen { display: grid; gap: 0.75rem; padding: 1.1rem 1.2rem; border: 1.5px solid var(--rule); border-radius: 10px; background: var(--paper); font-size: 0.975rem; line-height: 1.45; }
+.scene > .screen, figure > .screen { max-width: 32rem; }
+.screen p { margin: 0; }
+.screen .hit { margin-inline: -0.45rem; padding: 0.3rem 0.45rem; border-radius: 0 5px 5px 0; background: color-mix(in oklab, var(--pen) var(--wash), var(--paper)); box-shadow: inset 3px 0 var(--pen); }
+
+footer { margin-top: 5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--soft); font-size: 0.925rem; }
+
+@media (max-width: 40rem) {
+	main { padding: 1.5rem 1rem 3rem; }
+	.draw { margin-inline: -1rem; padding: 1rem; border-radius: 0; }
+	.intent { margin-top: 3.5rem; }
+	.pick legend { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation: none !important; transition: none !important; }
+}

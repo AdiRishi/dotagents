@@ -1,0 +1,208 @@
+<!--
+Patterns for explain-pr pages, all drawn from one invented change to a ticket shop.
+Copy the markup of the ones that fit and replace the content. assets/page.css
+defines every class used here, so a page needs its own <style> only for a new drawing.
+
+Pens      pen-a to pen-e on any element. One pen is one intent, everywhere on the page.
+          Leave a part without a pen when the change did not touch it.
+Scenes    .scene holds .pick radios with classes s1 to s6. Inside it, class="on-1 on-3"
+          shows a part only in states 1 and 3, and class="pen-a lit-2" gives a part its
+          pen only in state 2. Check one radio. Give each scene its own radio name. Do
+          not nest scenes. When a scene has a key, s1 is the state before the change.
+SVG       viewBox 900 to 1000 wide. Use .draw.narrow with a viewBox up to 400 wide.
+          Each .node, .edge, .dot and .note is a direct child of the svg, with edges
+          first so nodes cover them. Set a note 9 units above a level edge, or centre it on
+          an upright one. .edge.both has a tip at each end and .edge.gone is dashed. A title is about 7.5 units a character and a .sub
+          line 6.5; size nodes to fit. Start and end an edge 2 units from its node.
+-->
+
+<h1>Patterns for explaining a change</h1>
+<p class="lead">Every example describes the same invented change: a ticket shop starts holding a seat while its buyer pays.</p>
+
+<!-- MAP. The whole change in one drawing. Use when the change alters which parts exist
+     or how they reach each other. Keep each part in the same place in both states, so
+     the eye catches what moved. The key names the intents, and choosing one fades the
+     rest. The last radio, already checked, clears that choice. -->
+<section>
+<h2>Map: what exists and how it connects</h2>
+<figure class="scene">
+  <fieldset class="pick"><legend>Buying a seat</legend>
+    <label><input type="radio" name="map" class="s1">Before</label>
+    <label><input type="radio" name="map" class="s2" checked>After</label>
+  </fieldset>
+  <div class="draw">
+    <svg viewBox="0 0 960 236" role="img" aria-label="Before, checkout charged the card and then tried to claim the seat. After, it holds the seat first, and a timer releases holds that run out.">
+      <path class="edge on-1" d="M202 47H378"/>
+      <path class="edge on-1" d="M602 47H756"/>
+      <text class="note mid on-1" x="290" y="38">1. charge</text>
+      <path class="edge on-1" d="M102 74V190H756"/>
+      <text class="note mid on-1" x="430" y="181">2. claim the seat, which may be gone</text>
+      <path class="edge pen-a on-2" d="M102 74V190H378"/>
+      <text class="note mid pen-a on-2" x="240" y="181">1. hold</text>
+      <path class="edge on-2" d="M202 47H378"/>
+      <text class="note mid on-2" x="290" y="38">2. charge</text>
+      <path class="edge on-2" d="M602 47H756"/>
+      <path class="edge pen-a on-2" d="M602 190H756"/>
+      <g class="node"><rect x="2" y="20" width="200" height="54" rx="7"/><text x="102" y="52">Checkout</text></g>
+      <g class="node"><rect x="380" y="20" width="222" height="54" rx="7"/><text x="491" y="52">Payments</text></g>
+      <g class="node"><rect x="758" y="20" width="200" height="54" rx="7"/><text x="858" y="52">Bank</text></g>
+      <g class="node pen-a on-2"><rect x="380" y="163" width="222" height="54" rx="7"/><text x="491" y="186">Seat holds</text><text class="sub" x="491" y="204">one buyer per seat</text></g>
+      <g class="node"><rect x="758" y="163" width="200" height="54" rx="7"/><text x="858" y="195">Seat map</text></g>
+      <path class="edge pen-b on-2" d="M491 118V161"/>
+      <g class="node pen-b on-2"><rect x="400" y="86" width="182" height="32" rx="7"/><text x="491" y="107">Timer, 10 minutes</text></g>
+      <g class="dot pen-a on-2"><circle cx="380" cy="163" r="10"/><text x="380" y="167">A</text></g>
+      <g class="dot pen-b on-2"><circle cx="400" cy="86" r="10"/><text x="400" y="90">B</text></g>
+    </svg>
+  </div>
+  <fieldset class="key">
+    <label class="pen-a"><input type="radio" name="focus" class="f-a"><span class="tag">A</span><span><strong>A seat is held before the card is charged</strong><span>Two buyers can no longer pay for one seat.</span></span></label>
+    <label class="pen-b"><input type="radio" name="focus" class="f-b"><span class="tag">B</span><span><strong>An abandoned hold ends by itself</strong><span>The seat goes back on sale after 10 minutes.</span></span></label>
+    <label class="all"><input type="radio" name="focus" checked><span>Show all</span></label>
+  </fieldset>
+</figure>
+</section>
+
+<!-- An intent section looks like this one. When the map has no key to focus, write the
+     key as <ul class="key"> with <li class="pen-a"> items. -->
+<section class="intent pen-a">
+<h2><span class="tag">A</span> A seat is held before the card is charged</h2>
+<p>Each section carries its pen, so its figures, <span class="ref">references</span> and marked code match the map.</p>
+
+<!-- SEQUENCE. Who does what, in what order. Use for races, retries, handshakes, and any
+     bug that depends on timing. Each state adds one step or shows one outcome. -->
+<h3>Sequence: what happens in what order</h3>
+<figure class="scene">
+  <fieldset class="pick"><legend>Two buyers want seat 14C</legend>
+    <label><input type="radio" name="race" class="s1">Before</label>
+    <label><input type="radio" name="race" class="s2" checked>After</label>
+  </fieldset>
+  <div class="draw">
+    <svg viewBox="0 0 900 262" role="img" aria-label="Before, both buyers were charged and the second lost the seat. After, the second buyer is told the seat is taken before paying.">
+      <path class="zone" d="M110 48V250"/><path class="zone" d="M450 48V250"/><path class="zone" d="M790 48V250"/>
+      <g class="node"><rect x="20" y="4" width="180" height="40" rx="7"/><text x="110" y="29">Ana</text></g>
+      <g class="node"><rect x="360" y="4" width="180" height="40" rx="7"/><text x="450" y="29">Shop</text></g>
+      <g class="node"><rect x="700" y="4" width="180" height="40" rx="7"/><text x="790" y="29">Ben</text></g>
+      <path class="edge on-1" d="M112 86H446"/><text class="note mid on-1" x="280" y="78">pays</text>
+      <path class="edge on-1" d="M788 122H454"/><text class="note mid on-1" x="620" y="114">pays</text>
+      <path class="edge on-1" d="M448 166H114"/><text class="note mid on-1" x="280" y="158">seat 14C is yours</text>
+      <path class="edge on-1" d="M452 210H786"/><text class="note mid on-1" x="620" y="202">charged, but the seat is gone</text>
+      <path class="edge pen-a on-2" d="M112 86H446"/><text class="note mid pen-a on-2" x="280" y="78">holds 14C</text>
+      <path class="edge on-2" d="M788 122H454"/><text class="note mid on-2" x="620" y="114">tries to hold 14C</text>
+      <path class="edge pen-a on-2" d="M452 166H786"/><text class="note mid pen-a on-2" x="620" y="158">taken, before he pays</text>
+      <path class="edge on-2" d="M112 210H446"/><text class="note mid on-2" x="280" y="202">pays</text>
+    </svg>
+  </div>
+</figure>
+
+<!-- TIMELINE. When things happen, and which fall inside a window. Use for expiry,
+     schedules, retries, rate limits and ordering by clock. A .span is the window. Dots
+     without a pen fall outside it. -->
+<h3>Timeline: what falls inside a window</h3>
+<figure>
+  <div class="draw">
+    <svg viewBox="0 0 900 112" role="img" aria-label="A hold on seat 14C lasts from 18:00 to 18:10. A payment at 18:07 counts. One at 18:13 does not.">
+      <rect class="span pen-a" x="300" y="30" width="330" height="52" rx="8"/>
+      <path class="edge bare" d="M120 56H896"/>
+      <text class="note" x="4" y="60">Seat 14C</text>
+      <text class="note mid pen-a" x="300" y="20">18:00, held</text>
+      <text class="note mid pen-a" x="630" y="20">18:10, runs out</text>
+      <g class="dot pen-a"><circle cx="530" cy="56" r="8"/></g><text class="note mid" x="530" y="102">18:07, payment counts</text>
+      <g class="dot"><circle cx="730" cy="56" r="8"/></g><text class="note mid" x="730" y="102">18:13, too late</text>
+    </svg>
+  </div>
+</figure>
+
+<!-- SCREEN. What a person sees, rebuilt from the product's real wording. Use when the
+     change shows up in an interface, a message, a printed page or command output. When a
+     real screenshot says it better, inline the image as a data: URI. -->
+<h3>Screen: what a person sees</h3>
+<div class="pair">
+  <div><h3>Before</h3><div class="screen"><p><strong>Seat 14C</strong><br>Payment received</p><p>This seat is no longer available. We will refund you in 5 days.</p></div></div>
+  <div><h3>Now</h3><div class="screen"><p><strong>Seat 14C</strong><br>Held for you for 9:58</p><p class="hit">Someone else is buying 14B. Pick another seat to sit together.</p></div></div>
+</div>
+
+<!-- PROOF. The code behind a claim, for a reader who wants to check it. Cut it to the
+     lines that decide the matter, and mark the one that settles it. A <mark> covers a
+     whole line. -->
+<h3>Proof: the lines behind a claim</h3>
+<details class="proof" open><summary>One hold per seat, in <code>holds/create.sql</code></summary>
+<pre>INSERT INTO seat_hold (seat_id, buyer_id, expires_at)
+VALUES (?, ?, ?)
+<mark>ON CONFLICT (seat_id) DO NOTHING;  <span class="c">-- no row back means someone has it</span></mark></pre></details>
+</section>
+
+<section class="intent pen-b">
+<h2><span class="tag">B</span> An abandoned hold ends by itself</h2>
+
+<!-- STATES. The life of one thing. Use when the change adds or removes a state or a way
+     between states. Grey states existed before. -->
+<h3>States: the life of one thing</h3>
+<figure>
+  <div class="draw">
+    <svg viewBox="0 0 900 150" role="img" aria-label="A seat goes from free to held to sold. A hold that runs out returns the seat to free.">
+      <path class="edge pen-a" d="M222 45H338"/><text class="note mid pen-a" x="280" y="36">hold</text>
+      <path class="edge" d="M562 45H676"/><text class="note mid" x="620" y="36">pay</text>
+      <path class="edge pen-b" d="M450 72V122H112V74"/><text class="note mid pen-b" x="280" y="113">10 minutes pass</text>
+      <g class="node"><rect x="2" y="18" width="220" height="54" rx="27"/><text x="112" y="50">Free</text></g>
+      <g class="node pen-a"><rect x="340" y="18" width="222" height="54" rx="27"/><text x="451" y="50">Held</text></g>
+      <g class="node"><rect x="678" y="18" width="220" height="54" rx="27"/><text x="788" y="50">Sold</text></g>
+    </svg>
+  </div>
+</figure>
+
+<!-- TILES. Many equal things, where the point is which of them are affected. Use for
+     batches, diffs, caches, permissions and fan-out. -->
+<h3>Tiles: which of many are affected</h3>
+<figure class="scene">
+  <fieldset class="pick"><legend>When the timer runs</legend>
+    <label><input type="radio" name="sweep" class="s1">All holds are recent</label>
+    <label><input type="radio" name="sweep" class="s2" checked>Two ran out</label>
+  </fieldset>
+  <div class="draw"><ul class="tiles"><li>12A</li><li class="pen-b lit-2">12B</li><li>14C</li><li>14D</li><li class="pen-b lit-2">15A</li><li>16F</li></ul></div>
+  <figcaption><span class="on-1">Nothing to release.</span><span class="on-2">12B and 15A go back on sale in one update.</span></figcaption>
+</figure>
+
+<!-- BARS. How long or how much, to scale. Use when the change is about speed, size or
+     cost. Draw every bar to one scale, and say where the numbers came from. -->
+<h3>Bars: how long, or how much</h3>
+<figure>
+  <div class="draw">
+    <svg viewBox="0 0 900 132" role="img" aria-label="Clearing expired holds took 60 seconds before and takes 9 seconds now.">
+      <text class="note" x="2" y="38">Before</text>
+      <g class="node"><rect x="80" y="12" width="600" height="42" rx="5"/><text x="380" y="38">60 s, one seat at a time</text></g>
+      <text class="note" x="2" y="104">Now</text>
+      <g class="node pen-b"><rect x="80" y="78" width="90" height="42" rx="5"/><text x="125" y="104">9 s</text></g>
+      <text class="note pen-b" x="184" y="104">one update for every expired hold</text>
+    </svg>
+  </div>
+  <figcaption>Clearing 5,000 expired holds, averaged over ten runs on the staging database.</figcaption>
+</figure>
+
+<!-- LEDGER. The same question asked of several cases, before and now. Use when the
+     change makes scattered behaviour uniform, or changes some cases and not others. -->
+<h3>Ledger: case by case, before and now</h3>
+<figure><div class="wide"><table>
+  <thead><tr><th>If the buyer</th><th>Before, the seat was</th><th>Now</th></tr></thead>
+  <tbody>
+    <tr><th>Closes the tab</th><td class="was">Never claimed</td><td rowspan="2"><span class="ref">Back on sale</span> within 10 minutes</td></tr>
+    <tr><th>Loses connection while paying</th><td class="was">Lost until support stepped in</td></tr>
+    <tr><th>Pays in time</th><td class="was">Sold</td><td>Sold</td></tr>
+  </tbody>
+</table></div></figure>
+
+<!-- PSEUDOCODE. A decision with several branches, in words the reader already has.
+     Leave out types, error handling and names that need a lookup. -->
+<h3>Pseudocode: a decision with branches</h3>
+<pre>when a payment arrives:
+  if the buyer still holds the seat:       sell it
+<mark>  if the hold ran out but no one took it:  hold it again, then sell it</mark>
+  otherwise:                               refund at once</pre>
+
+<!-- INFERRED. Marks a reason you worked out and nobody wrote down. -->
+<h3>Inferred: a reason nobody wrote down</h3>
+<p>Holds last 10 minutes. <span class="inferred">That matches the bank’s own limit for confirming a card.</span></p>
+</section>
+
+<!-- The section on the rest of the system is <section class="intent"> without a pen. -->
+
+<footer><p>The last line of a page says which commit it explains, what it was read from, what is made up, and what it leaves out.</p></footer>
