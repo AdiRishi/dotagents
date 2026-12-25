@@ -1,0 +1,3 @@
+interface:
+  display_name: "Blood"
+  short_description: "Write, test, and ship code in the Blood language"

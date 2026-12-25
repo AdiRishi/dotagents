@@ -49,6 +49,7 @@ Skills marked "Mine" were written for this repository. The rest come from other 
 | [videojs-ui](skills/videojs-ui) | Builds and reviews player controls, menus, icons, and motion for UI that sits over moving video. | Video.js |
 | [videojs-skin](skills/videojs-skin) | Designs a custom player skin in its own project, with a workbench that previews it across sizes, languages, and playback states. | Video.js |
 | [typesafe-ai](skills/typesafe-ai) | Replaces prompt-and-parse steps with TypeSafe's typed AI judgments. | TypeSafe AI |
+| [blood](skills/blood) | Writes, tests, and builds programs in Blood, a pre-alpha systems language, and explains its compiler errors. | Anomaly |
 | [cf-cli](skills/cf-cli) | Runs Cloudflare's `cf` CLI for DNS, Workers, D1, KV, and R2. | Cloudflare |
 | [android-cli](skills/android-cli) | Runs Google's `android` CLI to create projects, manage the SDK and emulators, run apps on devices, and install more Android skills. | Google |
 
@@ -154,6 +155,7 @@ Run `node cli/src/cli.ts check --machine` at any time to see whether a machine m
 
 This repository includes skills from:
 
+- [Anomaly](https://github.com/anomalyco/blood)
 - [Anthropic](https://github.com/anthropics/skills)
 - [Callstack](https://github.com/callstack/agent-device)
 - [Cloudflare](https://github.com/cloudflare/skills)
