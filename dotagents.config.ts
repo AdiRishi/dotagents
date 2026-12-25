@@ -55,6 +55,11 @@ export default defineConfig({
 		"before-and-after": {
 			harnesses: ["claude-code", "codex", "cursor", "antigravity"],
 		},
+		blood: {
+			upstream:
+				"https://github.com/anomalyco/blood/tree/827a4e0c2d8a5d0931c23163d9cb5b5abcdd223b/skills/blood",
+			changes: addedCodexMetadata,
+		},
 		"cf-cli": {
 			upstream:
 				"https://github.com/cloudflare/skills/tree/632f781b4a1f889050af7dbf70e83375135ba1ad/skills/cf-cli",
