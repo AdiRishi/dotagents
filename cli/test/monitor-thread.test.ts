@@ -349,7 +349,7 @@ test("news that came while the server was off wakes the writer once, in a fresh 
 	assert.equal((await page()).updates.problem, undefined);
 });
 
-test("a question asked during a T3 Code outage still counts as news afterwards", async (t) => {
+test("a question the page has not covered survives a T3 Code outage", async (t) => {
 	const { root, says, setMessages, monitor } = await bench(t);
 	const opening = [says("Rewrite the checkout", 1, "user")];
 	const cursor = async () => JSON.parse(await readFile(join(root, "home/abcdef12/cursor.json"), "utf8"));
@@ -358,6 +358,8 @@ test("a question asked during a T3 Code outage still counts as news afterwards",
 	await monitor(["update", "abcdef12"], '{"headline": "Under way"}');
 	const covered = await cursor();
 
+	await setMessages(opening, { pendingRequestCount: 1 });
+	await monitor(["pull", "abcdef12"]);
 	await writeFile(join(root, "thread.json"), "T3 Code is restarting");
 	assert.match((await monitor(["pull", "abcdef12"])).output, /T3 Code did not answer/);
 	await monitor(["update", "abcdef12"], "{}");
