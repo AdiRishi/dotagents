@@ -96,9 +96,6 @@ function currentPage(story: Story, facts: Facts, now: Date): string {
 	return lines.join("\n");
 }
 
-/** The most a brief holds. Agent harnesses cut command output that is much longer, often without saying so. */
-export const longestBrief = 28_000;
-
 /** Shares the space for lists that can be any length, and says where the rest is. */
 function fit(lines: string[], total: number, rest: string): string {
 	const shown: string[] = [];
@@ -135,7 +132,7 @@ export function brief(options: {
 
 	const sections = [
 		`# Monitoring "${facts.title}"`,
-		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}")${facts.sinceIsKnown ? ` for ${ago(facts.since, now)}` : story.since === undefined ? ". It is not known since when, so set `since`" : ""}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nTranscript, with every message in full: ${options.transcript}`,
+		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}")${facts.sinceIsKnown ? ` for ${ago(facts.since, now)}` : ". It is not known since when, so set `since`"}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nTranscript, with every message in full: ${options.transcript}`,
 		isFirst ? "This page has no story yet. Write its first one." : `## What the page says now\n\n${currentPage(story, facts, now)}`,
 		facts.state === "needs-you" &&
 			`## The thread is waiting for the user\n\nIts question is not in the messages below. Find it with \`t3_pending_request\`, using \`list\` and then \`read\` for thread ${facts.threadId}, and put it in \`needsYou\`. When nothing is listed, it is a permission request that shows only in the thread. Only the user answers it.`,

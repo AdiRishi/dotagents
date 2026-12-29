@@ -304,6 +304,7 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		job.prs = [...new Set([...(prs === null ? [] : job.prs), ...added])];
 		if (left === "unknown") job.left = left;
 		else if (left) job.left = { hours: left, at };
+		else if (left === null) delete job.left;
 		if (!job.name || !job.what || !job.status) problems.push(`jobs.${id} needs a name, what it delivers and a status`);
 
 		// Times already on record win, so repeating a status never moves them.
@@ -370,6 +371,14 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		if (next.forecasts.at(-1)?.finish !== shown) next.forecasts = [...next.forecasts, { at, finish: shown }];
 	}
 	return next;
+}
+
+/** Takes the agent's word for when the thread entered the state it was first seen in. */
+export function withSince(facts: Facts, since: string | undefined): Facts {
+	if (since === undefined || facts.sinceIsKnown) return facts;
+	const [first, ...later] = facts.stops;
+	const stops = first === undefined ? [] : [{ ...first, from: since }, ...later];
+	return { ...facts, since, sinceIsKnown: true, stops };
 }
 
 /** Turns "760" into "owner/repo#760", the key that facts use. */
@@ -458,8 +467,8 @@ function workingHours(from: number, to: number, pauses: [number, number][]): num
 export function idleTimes(story: Story, facts: Facts, now: Date): [number, number][] {
 	const all = [
 		...story.pauses.map(([from, to]): [number, number] => [Date.parse(from), Date.parse(to)]),
-		...facts.stops.map(({ from, to }, index): [number, number] => [
-			Date.parse(index === 0 && !facts.sinceIsKnown ? (story.since ?? from) : from),
+		...facts.stops.map(({ from, to }): [number, number] => [
+			Date.parse(from),
 			to === undefined ? now.getTime() : Date.parse(to),
 		]),
 	].toSorted((a, b) => a[0] - b[0]);
@@ -608,7 +617,9 @@ export interface RefreshInput {
 	failures: number;
 	state: ThreadState;
 	stateSince: number;
-	/** The thread entered its state after the page was last brought up to date. */
+	/** The state the page was last brought up to date with. */
+	stateAtUpdate: ThreadState;
+	/** The thread entered its state after that, even if it had been in the same state before. */
 	isNewState: boolean;
 	/** New messages from the user, finished runs, and pull requests that opened or closed. */
 	notable: number;
@@ -627,7 +638,8 @@ export function shouldRefresh(input: RefreshInput): boolean {
 	const sinceUpdate = now - Math.max(updatedAt, sentAt);
 	// A thread that waits on checks stops and starts within seconds, so a stop counts once it has lasted.
 	const settled = now - input.stateSince >= 2 * minute;
-	if (input.state !== "working" && input.isNewState && settled) return true;
+	const needsNotice = input.state === "needs-you" ? input.isNewState : input.state !== input.stateAtUpdate;
+	if (input.state !== "working" && needsNotice && settled) return true;
 	if (input.notable > 0 || input.isNewState) return sinceUpdate >= input.every * minute;
 	return input.messages > 0 && sinceUpdate >= 3 * input.every * minute;
 }
@@ -679,7 +691,7 @@ export function view(story: Story, facts: Facts, updates: Updates, now: Date) {
 		createdAt: facts.createdAt,
 		state: facts.state,
 		status: facts.status,
-		since: facts.sinceIsKnown ? facts.since : story.since,
+		since: facts.sinceIsKnown ? facts.since : undefined,
 		latest: facts.latest,
 		goal: story.goal,
 		headline: story.headline,

@@ -28,6 +28,7 @@ import {
 	type ThreadState,
 	UpdateError,
 	view,
+	withSince,
 } from "./model.ts";
 import { isBusy, type Message, readCommits, readPullRequests, readThread, sendMessage, threadState } from "./sources.ts";
 
@@ -291,6 +292,7 @@ class Monitor {
 			failures,
 			state: facts.state,
 			stateSince: Date.parse(facts.since),
+			stateAtUpdate: this.#cursor.state,
 			isNewState: facts.state !== this.#cursor.state || facts.since !== this.#cursor.since,
 			notable: news.filter(({ from, closing }) => from === "user" || closing).length + this.#changedPullRequests.length,
 			messages: news.length,
@@ -420,15 +422,19 @@ class Monitor {
 
 	update(input: unknown) {
 		return this.#inTurn(async () => {
-			const facts = this.#facts;
+			let facts = this.#facts;
 			if (facts === undefined) throw new Error("Run start or pull first.");
 			const now = new Date();
 			this.#story = applyUpdate(this.#story, input, facts, now);
 			save(this.#path("story.json"), this.#story);
-			// An update without a pull still answers the thread's state, or the server would report that state again.
-			this.#cursor = this.#pulled ?? { ...this.#cursor, state: facts.state, since: facts.since };
-			this.#pulled = undefined;
-			save(this.#path("cursor.json"), this.#cursor);
+			facts = withSince(facts, this.#story.since);
+			this.#facts = facts;
+			save(this.#path("facts.json"), facts);
+			if (this.#pulled !== undefined) {
+				this.#cursor = { ...this.#pulled, since: facts.since };
+				this.#pulled = undefined;
+				save(this.#path("cursor.json"), this.#cursor);
+			}
 			this.#config.updatedAt = now.toISOString();
 			this.#config.failures = 0;
 			delete this.#config.problem;

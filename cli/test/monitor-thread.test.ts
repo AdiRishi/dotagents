@@ -14,6 +14,7 @@ import {
 	type RefreshInput,
 	shouldRefresh,
 	UpdateError,
+	withSince,
 } from "../../skills/monitor-thread/scripts/model.ts";
 
 const now = new Date("2026-03-02T12:00:00Z");
@@ -103,6 +104,9 @@ test("time the thread spent stopped pushes the finish back and is not counted as
 	const seen = { ...facts, stops: [{ from: at("09:30"), to: at("11:30") }] };
 	assert.equal(hoursFromNow(forecast(tell(update, emptyStory, judged), seen, now).finish?.mid), 1);
 
+	const guessed = { ...facts, sinceIsKnown: false, stops: [{ from: at("11:25"), to: at("11:30") }] };
+	assert.equal(hoursFromNow(forecast(tell(update, emptyStory, judged), withSince(guessed, at("09:30")), now).finish?.mid), 1);
+
 	const told = tell({ ...update, pauses: [[at("09:30"), at("11:30")]] }, emptyStory, judged);
 	assert.equal(hoursFromNow(forecast(told, facts, now).finish?.mid), 1);
 });
@@ -135,6 +139,7 @@ const quiet: RefreshInput = {
 	failures: 0,
 	state: "working",
 	stateSince: 800 * minute,
+	stateAtUpdate: "working",
 	isNewState: false,
 	notable: 0,
 	messages: 0,
@@ -142,7 +147,7 @@ const quiet: RefreshInput = {
 
 test("the agent is woken for news and never for silence", () => {
 	assert.equal(shouldRefresh(quiet), false);
-	assert.equal(shouldRefresh({ ...quiet, state: "stopped" }), false);
+	assert.equal(shouldRefresh({ ...quiet, state: "stopped", stateAtUpdate: "stopped" }), false);
 
 	const news = { ...quiet, notable: 1, messages: 4 };
 	assert.equal(shouldRefresh({ ...news, updatedAt: 995 * minute }), false);
@@ -157,6 +162,12 @@ test("a stop is reported early, but the gap between two runs is not", () => {
 	const stopped: RefreshInput = { ...quiet, updatedAt: 996 * minute, state: "needs-you", isNewState: true };
 	assert.equal(shouldRefresh({ ...stopped, stateSince: 999 * minute }), false);
 	assert.equal(shouldRefresh({ ...stopped, stateSince: 998 * minute }), true);
+
+	const secondQuestion: RefreshInput = { ...stopped, stateSince: 998 * minute, stateAtUpdate: "needs-you" };
+	assert.equal(shouldRefresh(secondQuestion), true);
+	const secondStop: RefreshInput = { ...secondQuestion, state: "stopped", stateAtUpdate: "stopped", notable: 1 };
+	assert.equal(shouldRefresh(secondStop), false);
+	assert.equal(shouldRefresh({ ...secondStop, updatedAt: 990 * minute }), true);
 });
 
 test("an unanswered refresh is not repeated at once, and three in a row end the refreshes", () => {
