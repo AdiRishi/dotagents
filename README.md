@@ -71,6 +71,7 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | --- | --- | --- |
 | [orchestrate-claude](skills/orchestrate-claude) | Coordinates Claude subagents with clear ownership, an explicit model, and an effort level for each task. Claude Code only. | Mine |
 | [orchestrate-codex](skills/orchestrate-codex) | Coordinates Codex subagents with clear ownership on the current thread's model. Codex only. | Mine |
+| [monitor-thread](skills/monitor-thread) | Follows a long-running T3 Code thread on a live page that shows its plan, progress, finish time, decisions, and what it needs from me. | Mine |
 
 ### Verify
 
