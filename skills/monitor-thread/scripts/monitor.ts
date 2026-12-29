@@ -60,7 +60,7 @@ function launchServer() {
 	const command = [process.execPath, fileURLToPath(new URL("server.ts", import.meta.url)), "serve"];
 	// The agent's own environment holds session tokens that a long-lived server has no use for.
 	const env = Object.fromEntries(
-		["HOME", "PATH", "LANG", "TZ", "T3CODE_CLI_PATH", "T3CODE_HOME", "GH_CONFIG_DIR", "MONITOR_THREAD_HOME", "MONITOR_THREAD_PORT"].flatMap(
+		["HOME", "PATH", "LANG", "TZ", "T3CODE_CLI_PATH", "T3CODE_HOME", "GH_CONFIG_DIR", "MONITOR_THREAD_HOME", "MONITOR_THREAD_PORT", "MONITOR_THREAD_TICK_MS"].flatMap(
 			(name) => (process.env[name] === undefined ? [] : [[name, process.env[name]]]),
 		),
 	);

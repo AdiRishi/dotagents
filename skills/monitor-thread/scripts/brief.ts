@@ -137,6 +137,8 @@ export function brief(options: {
 		`# Monitoring "${facts.title}"`,
 		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}")${facts.sinceIsKnown ? ` for ${ago(facts.since, now)}` : story.since === undefined ? ". It is not known since when, so set `since`" : ""}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nTranscript, with every message in full: ${options.transcript}`,
 		isFirst ? "This page has no story yet. Write its first one." : `## What the page says now\n\n${currentPage(story, facts, now)}`,
+		facts.state === "needs-you" &&
+			`## The thread is waiting for the user\n\nIts question is not in the messages below. Find it with \`t3_pending_request\`, using \`list\` and then \`read\` for thread ${facts.threadId}, and put it in \`needsYou\`. When nothing is listed, it is a permission request that shows only in the thread. Only the user answers it.`,
 		`## New messages: ${news.messages.length}${messages.hidden > 0 ? `. ${messages.hidden} are left out and long ones are cut, so search the transcript for what you still need` : ""}\n\n${messages.text}`,
 		news.pullRequests.length > 0 && `## Pull requests that changed\n\n${fit(news.pullRequests, 2_000, `See ${options.pullRequests}`)}`,
 		unsorted.length > 0 && `## Pull requests that belong to no job yet\n\n${fit(unsorted.map(([, pr]) => describePullRequest(pr)).toReversed(), 2_500, `See ${options.pullRequests}`)}`,

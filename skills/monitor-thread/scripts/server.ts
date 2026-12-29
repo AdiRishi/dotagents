@@ -29,10 +29,13 @@ import {
 	UpdateError,
 	view,
 } from "./model.ts";
-import { type Message, readCommits, readPullRequests, readThread, sendMessage, threadState } from "./sources.ts";
+import { isBusy, type Message, readCommits, readPullRequests, readThread, sendMessage, threadState } from "./sources.ts";
 
 export const home = process.env.MONITOR_THREAD_HOME ?? join(homedir(), ".local/state/monitor-thread");
 export const port = Number(process.env.MONITOR_THREAD_PORT ?? 4747);
+
+/** How often a working thread is read. Tests shorten it. */
+const tick = Number(process.env.MONITOR_THREAD_TICK_MS ?? 30_000);
 
 const asset = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const parts = ["scripts/server.ts", "scripts/model.ts", "scripts/brief.ts", "scripts/sources.ts", "assets/page.html"];
@@ -61,6 +64,7 @@ interface Cursor {
 	messages: number;
 	prs: Record<string, string>;
 	state: ThreadState;
+	since: string;
 	files: Record<string, string[]>;
 }
 
@@ -86,7 +90,7 @@ class Monitor {
 	#messages: StampedMessage[];
 	#cursor: Cursor;
 	#pulled: Cursor | undefined;
-	#githubProblem: string | undefined;
+	#githubProblems: string[] = [];
 	#timer: NodeJS.Timeout | undefined;
 	#turn: Promise<unknown> = Promise.resolve();
 
@@ -98,7 +102,7 @@ class Monitor {
 		this.#story = load(this.#path("story.json"), emptyStory);
 		this.#facts = load(this.#path("facts.json"), undefined);
 		this.#messages = this.#loadMessages();
-		this.#cursor = load(this.#path("cursor.json"), { messages: 0, prs: {}, state: "working", files: {} });
+		this.#cursor = load(this.#path("cursor.json"), { messages: 0, prs: {}, state: "working", since: "", files: {} });
 		if (this.#config.on) this.#schedule(0);
 	}
 
@@ -157,7 +161,7 @@ class Monitor {
 			} catch (error) {
 				console.error(new Date().toISOString(), this.id, error);
 			}
-			if (this.#config.on) this.#schedule(this.#facts?.state === "working" ? 30_000 : 60_000);
+			if (this.#config.on) this.#schedule(this.#facts?.state === "working" ? tick : 2 * tick);
 		}, delay);
 	}
 
@@ -171,9 +175,9 @@ class Monitor {
 		let seen: Awaited<ReturnType<typeof readThread>>;
 		try {
 			seen = await readThread(this.#config.threadId, before === undefined ? 100_000 : 80);
-			if (before !== undefined && !this.#append(seen.messages, now)) {
+			if (before !== undefined && !this.#append(seen, now)) {
 				seen = await readThread(this.#config.threadId, 100_000);
-				this.#append(seen.messages, now, true);
+				this.#append(seen, now, true);
 			}
 		} catch (error) {
 			if (before === undefined) throw error;
@@ -181,7 +185,7 @@ class Monitor {
 			return;
 		}
 		const { thread } = seen;
-		if (before === undefined) this.#append(seen.messages, undefined, true);
+		if (before === undefined) this.#append(seen, undefined, true);
 
 		const state = threadState(thread);
 		const stops = [...(before?.stops ?? [])];
@@ -194,13 +198,8 @@ class Monitor {
 			stops.push({ from: before === undefined ? thread.updatedAt : now });
 
 		const recorded = this.#recordedState;
-		let prs = before?.prs ?? {};
-		try {
-			prs = await readPullRequests(thread, prs);
-			this.#githubProblem = undefined;
-		} catch (error) {
-			this.#githubProblem = `GitHub could not be read, so new pull requests have no times: ${error instanceof Error ? error.message.slice(0, 300) : error}`;
-		}
+		const { prs, problems } = await readPullRequests(thread, before?.prs ?? {});
+		this.#githubProblems = problems;
 		const latest = this.#messages.findLast(({ from }) => from === "thread");
 		this.#facts = {
 			threadId: thread.threadId,
@@ -227,12 +226,18 @@ class Monitor {
 	}
 
 	/** Adds the messages after the last known one. Returns false when the known ones have scrolled out of reach. */
-	#append(messages: Message[], at: string | undefined, isWhole = false): boolean {
-		const last = this.#messages.at(-1);
+	#append({ thread, messages: all }: Awaited<ReturnType<typeof readThread>>, at: string | undefined, isWhole = false): boolean {
+		const messages = all.filter(({ text }) => text !== "");
+		const [previous, last] = [this.#messages.at(-2), this.#messages.at(-1)];
 		// A message can still be growing when it is first read, so its opening has to be enough to recognise it.
-		const isLast = (message: Message) =>
-			last !== undefined && runNumber(message.runId) === last.run && message.text.startsWith(last.text.slice(0, 80));
-		const index = messages.findLastIndex(isLast);
+		const matches = (message: Message | undefined, known: StampedMessage | undefined) =>
+			message === undefined ||
+			known === undefined ||
+			(runNumber(message.runId) === known.run && message.text.startsWith(known.text.slice(0, 80)));
+		const index =
+			last === undefined
+				? -1
+				: messages.findLastIndex((message, at) => matches(message, last) && matches(messages[at - 1], previous));
 		if (last !== undefined && index === -1 && !isWhole) return false;
 
 		const known = messages[index];
@@ -257,11 +262,11 @@ class Monitor {
 				text: message.text,
 			});
 
-		const running = this.#messages.at(-1)?.run;
+		const running = thread.activeRunId === null ? undefined : runNumber(thread.activeRunId);
 		const closed = new Set<string>();
 		for (const message of this.#messages.toReversed()) {
 			if (message.from !== "thread") continue;
-			message.closing = !closed.has(message.run) && (message.run !== running || this.#facts?.state !== "working");
+			message.closing = !closed.has(message.run) && message.run !== running;
 			closed.add(message.run);
 		}
 		const changed = this.#messages.slice(firstChanged).map((message) => `${JSON.stringify(message)}\n`);
@@ -286,20 +291,30 @@ class Monitor {
 			failures,
 			state: facts.state,
 			stateSince: Date.parse(facts.since),
-			stateAtUpdate: this.#cursor.state,
+			isNewState: facts.state !== this.#cursor.state || facts.since !== this.#cursor.since,
 			notable: news.filter(({ from, closing }) => from === "user" || closing).length + this.#changedPullRequests.length,
 			messages: news.length,
 		});
 		if (!isDue) return;
 
-		const { thread, messages } = await readThread(reportTo, 60);
-		if (thread.archived) return this.#halt("The thread that writes this page was archived.");
-		if (thread.settled) {
-			this.#config.problem = "Updates are on hold because the thread that writes this page is settled.";
-			return this.#saveConfig();
+		let reader: Awaited<ReturnType<typeof readThread>>;
+		try {
+			reader = await readThread(reportTo, 60);
+		} catch (error) {
+			return this.#hold("Updates are on hold because the thread that writes this page can’t be read.", error);
 		}
+		const { thread, messages } = reader;
+		if (thread.archived) return this.#halt("The thread that writes this page was archived.");
+		if (thread.settled) return this.#hold("Updates are on hold because the thread that writes this page is settled.");
 		// A message to a thread with an open question would become its answer.
-		if (threadState(thread) !== "stopped") return;
+		if (thread.pendingRequestCount > 0)
+			return this.#hold("Updates are on hold until you answer the question in the thread that writes this page.");
+		if (isBusy(thread)) return;
+
+		const isUnanswered = sentAt !== undefined && Date.parse(sentAt) > Date.parse(updatedAt ?? startedAt);
+		this.#config.failures = isUnanswered ? failures + 1 : 0;
+		if (this.#config.failures >= maxFailures)
+			return this.#hold(`${maxFailures} refreshes in a row led to no update, so updates have stopped. Ask the thread that writes this page to start again.`);
 
 		const lastRefresh = messages.findLastIndex((m) => m.createdBy !== "user" && m.text.startsWith(refreshPrefix));
 		const userSpoke = messages.slice(lastRefresh + 1).some((m) => m.createdBy === "user");
@@ -309,12 +324,15 @@ class Monitor {
 			`${refreshPrefix} "${facts.title}". Run \`node ${script} pull ${this.id}\` and follow "Refresh" in ${asset("SKILL.md")}. This message is automatic. The page's server sends one when the thread has news.`,
 			!userSpoke,
 		);
-		const isUnanswered = sentAt !== undefined && Date.parse(sentAt) > Date.parse(updatedAt ?? startedAt);
 		this.#config.sentAt = new Date().toISOString();
-		this.#config.failures = isUnanswered ? failures + 1 : 0;
 		delete this.#config.problem;
-		if (this.#config.failures >= maxFailures)
-			this.#config.problem = `${maxFailures} refreshes in a row led to no update, so updates have stopped. Ask the thread that writes this page to start again.`;
+		this.#saveConfig();
+	}
+
+	/** Leaves a refresh for later, and says why on the page. */
+	#hold(problem: string, error?: unknown) {
+		if (this.#config.problem !== problem) console.error(new Date().toISOString(), this.id, problem, error ?? "");
+		this.#config.problem = problem;
 		this.#saveConfig();
 	}
 
@@ -350,7 +368,7 @@ class Monitor {
 			await this.#observe();
 			const facts = this.#facts;
 			if (facts === undefined) throw new Error("The thread has not been read yet.");
-			if (this.#config.on) this.#schedule(30_000);
+			if (this.#config.on) this.#schedule(tick);
 
 			const transcript = this.#messages.map(
 				({ number, from, run, at, text }) => `### ${number}, ${from}, run ${run}${at === undefined ? "" : `, ${at}`}\n\n${text}\n`,
@@ -364,6 +382,7 @@ class Monitor {
 				messages: this.#messages.length,
 				prs: Object.fromEntries(Object.entries(facts.prs).map(([key, { state }]) => [key, state])),
 				state: facts.state === "unreachable" ? this.#cursor.state : facts.state,
+				since: facts.since,
 				files: contents,
 			};
 			const news: News = {
@@ -378,7 +397,7 @@ class Monitor {
 					return added.length > 0 ? [{ path, added }] : [];
 				}),
 				problems: [
-					...(this.#githubProblem === undefined ? [] : [this.#githubProblem]),
+					...this.#githubProblems,
 					...this.#story.watch.filter((path) => !existsSync(path)).map((path) => `The watched path ${path} is gone. Set watch again without it.`),
 					...(facts.state === "unreachable" ? ["T3 Code did not answer, so this may be out of date."] : []),
 					...(this.#config.reportTo === undefined ? ["This monitor was not started from a T3 Code thread, so nothing will refresh the story by itself."] : []),
@@ -406,11 +425,10 @@ class Monitor {
 			const now = new Date();
 			this.#story = applyUpdate(this.#story, input, facts, now);
 			save(this.#path("story.json"), this.#story);
-			if (this.#pulled !== undefined) {
-				this.#cursor = this.#pulled;
-				this.#pulled = undefined;
-				save(this.#path("cursor.json"), this.#cursor);
-			}
+			// An update without a pull still answers the thread's state, or the server would report that state again.
+			this.#cursor = this.#pulled ?? { ...this.#cursor, state: facts.state, since: facts.since };
+			this.#pulled = undefined;
+			save(this.#path("cursor.json"), this.#cursor);
 			this.#config.updatedAt = now.toISOString();
 			this.#config.failures = 0;
 			delete this.#config.problem;

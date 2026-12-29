@@ -36,7 +36,8 @@ const facts: Facts = {
 	commits: [],
 };
 
-const tell = (update: object, story = emptyStory, when = now) => applyUpdate(story, update, facts, when);
+const tell = (update: object, story = emptyStory, when = now) =>
+	applyUpdate(story, story === emptyStory ? { headline: "Under way", ...update } : update, facts, when);
 const job = (fields: object) => ({ name: "Job", what: "Something works", ...fields });
 
 test("an update keeps what it does not mention and removes what it sets to null", () => {
@@ -117,6 +118,14 @@ test("no finish time is claimed for an open plan or for work of unknown size", (
 	assert.deepEqual(forecast(open, facts, now).unknown, ["d"]);
 });
 
+test("a replaced job leaves its history on the page", () => {
+	const first = tell({ headline: "Under way", jobs: { a: job({}) }, log: [{ kind: "decision", text: "Use one table", job: "a" }] });
+	const second = tell({ jobs: { a: null, b: job({}) } }, first);
+	assert.deepEqual(Object.keys(second.jobs), ["b"]);
+	assert.equal(second.log[0]?.text, "Use one table");
+	assert.equal(second.log[0]?.job, undefined);
+});
+
 const minute = 60_000;
 const quiet: RefreshInput = {
 	now: 1000 * minute,
@@ -126,14 +135,14 @@ const quiet: RefreshInput = {
 	failures: 0,
 	state: "working",
 	stateSince: 800 * minute,
-	stateAtUpdate: "working",
+	isNewState: false,
 	notable: 0,
 	messages: 0,
 };
 
 test("the agent is woken for news and never for silence", () => {
 	assert.equal(shouldRefresh(quiet), false);
-	assert.equal(shouldRefresh({ ...quiet, state: "stopped", stateAtUpdate: "stopped" }), false);
+	assert.equal(shouldRefresh({ ...quiet, state: "stopped" }), false);
 
 	const news = { ...quiet, notable: 1, messages: 4 };
 	assert.equal(shouldRefresh({ ...news, updatedAt: 995 * minute }), false);
@@ -145,7 +154,7 @@ test("the agent is woken for news and never for silence", () => {
 });
 
 test("a stop is reported early, but the gap between two runs is not", () => {
-	const stopped: RefreshInput = { ...quiet, updatedAt: 996 * minute, state: "needs-you", messages: 1 };
+	const stopped: RefreshInput = { ...quiet, updatedAt: 996 * minute, state: "needs-you", isNewState: true };
 	assert.equal(shouldRefresh({ ...stopped, stateSince: 999 * minute }), false);
 	assert.equal(shouldRefresh({ ...stopped, stateSince: 998 * minute }), true);
 });
@@ -171,8 +180,12 @@ async function bench(t: TestContext) {
 	const root = await mkdtemp(join(tmpdir(), "monitor-thread-"));
 	const port = await freePort();
 	const origin = `http://127.0.0.1:${port}`;
-	t.after(async () => {
+	const quit = async () => {
 		await fetch(`${origin}/quit`, { method: "POST", body: "{}" }).catch(() => {});
+		await new Promise((resolve) => setTimeout(resolve, 150));
+	};
+	t.after(async () => {
+		await quit();
 		await rm(root, { recursive: true });
 	});
 
@@ -185,25 +198,31 @@ async function bench(t: TestContext) {
 		senderThreadId: null,
 		text,
 	});
-	const setMessages = (messages: object[]) =>
+	const setMessages = (messages: object[], state: object = {}, file = threadFile) =>
 		writeFile(
-			threadFile,
+			file,
 			JSON.stringify({
 				thread: {
 					threadId: "abcdef12-0000", title: "Checkout rewrite", link: "https://example.com", status: "completed",
 					createdAt: at("06:00"), updatedAt: at("11:00"), branch: null, worktreePath: null,
-					pendingRequestCount: 0, archived: false, settled: false,
+					activeRunId: null, pendingRequestCount: 0, archived: false, settled: false, ...state,
 				},
 				messages,
 			}),
 		);
 	const t3 = join(root, "t3");
-	await writeFile(t3, `#!/bin/sh\ncat "${threadFile}"\n`);
+	const writer = join(root, "writer.json");
+	const sent = join(root, "sent.txt");
+	await setMessages([], {}, writer);
+	await writeFile(
+		t3,
+		`#!/bin/sh\ncase "$2 $3" in\n"show writer") cat "${writer}" ;;\nshow*) cat "${threadFile}" ;;\nsend*) echo "$@" >> "${sent}" ;;\nesac\n`,
+	);
 	await chmod(t3, 0o755);
 
 	const script = fileURLToPath(new URL("../../skills/monitor-thread/scripts/monitor.ts", import.meta.url));
 	const { T3CODE_THREAD_ID: _, ...inherited } = process.env;
-	const env = { ...inherited, T3CODE_CLI_PATH: t3, MONITOR_THREAD_HOME: join(root, "home"), MONITOR_THREAD_PORT: String(port) };
+	const env: NodeJS.ProcessEnv = { ...inherited, T3CODE_CLI_PATH: t3, MONITOR_THREAD_HOME: join(root, "home"), MONITOR_THREAD_PORT: String(port) };
 	const monitor = (args: string[], input = "") =>
 		new Promise<{ code: unknown; output: string }>((resolve) => {
 			const child = execFile(process.execPath, [script, ...args], { env }, (error, stdout, stderr) =>
@@ -212,7 +231,8 @@ async function bench(t: TestContext) {
 			child.stdin?.end(input);
 		});
 	const page = async () => (await fetch(`${origin}/abcdef12/data.json`)).json();
-	return { root, says, setMessages, monitor, page };
+	const wakes = async () => (await readFile(sent, "utf8").catch(() => "")).split("\n").filter((line) => line !== "");
+	return { root, env, writer, says, setMessages, monitor, page, quit, wakes };
 }
 
 test("start, pull, update and stop keep one page in step with a thread", async (t) => {
@@ -272,4 +292,35 @@ test("wrong arguments say what was expected and exit with 2", async (t) => {
 		assert.equal(code, 2);
 		assert.match(output, expected);
 	}
+});
+
+test("news that came while the server was off wakes the writer once, in a fresh session, when it is free", async (t) => {
+	const { root, env, writer, says, setMessages, monitor, page, quit, wakes } = await bench(t);
+	env.T3CODE_THREAD_ID = "writer";
+	env.MONITOR_THREAD_TICK_MS = "50";
+	const someTicks = () => new Promise((resolve) => setTimeout(resolve, 600));
+
+	const opening = [says("Rewrite the checkout", 1, "user"), says("The cart is rebuilt", 1)];
+	await setMessages(opening);
+	await monitor(["start", "abcdef12-0000"]);
+	await monitor(["update", "abcdef12"], '{"headline": "The cart is rebuilt"}');
+	await quit();
+
+	const configFile = join(root, "home/abcdef12/config.json");
+	const config = JSON.parse(await readFile(configFile, "utf8"));
+	await writeFile(configFile, JSON.stringify({ ...config, updatedAt: new Date(Date.now() - 3_600_000).toISOString() }));
+	await setMessages([...opening, says("Add refunds", 2, "user")]);
+
+	await setMessages([], { pendingRequestCount: 1 }, writer);
+	await monitor(["list"]);
+	await someTicks();
+	assert.deepEqual(await wakes(), []);
+	assert.match((await page()).updates.problem, /until you answer the question/);
+
+	await setMessages([], {}, writer);
+	await someTicks();
+	const [wake, ...others] = await wakes();
+	assert.match(wake ?? "", /^thread send --fresh writer .*pull abcdef12/);
+	assert.deepEqual(others, []);
+	assert.equal((await page()).updates.problem, undefined);
 });

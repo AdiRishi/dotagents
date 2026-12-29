@@ -285,9 +285,11 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 	}
 
 	const jobs = { ...story.jobs };
+	const removed = new Set<string>();
 	for (const [id, change] of update.jobs ?? []) {
 		if (change === null) {
 			delete jobs[id];
+			removed.add(id);
 			continue;
 		}
 		const before = jobs[id];
@@ -315,8 +317,9 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		jobs[id] = job;
 	}
 
-	const log = [...story.log];
+	const log = story.log.map((entry) => (entry.job !== undefined && removed.has(entry.job) ? assign({ ...entry }, { job: null }) : entry));
 	for (const [index, entry] of (update.log ?? []).entries()) {
+		if (entry.job && !(entry.job in jobs)) problems.push(`log[${index}].job names ${entry.job}, which is not a job`);
 		if (!entry.kind || !entry.text) problems.push(`log[${index}] needs a kind and a text`);
 		else log.push(assign<LogEntry>({ at, kind: entry.kind, text: entry.text }, { ...entry, at: entry.at ?? at }));
 	}
@@ -357,6 +360,7 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 	};
 	const since = update.since ?? story.since;
 	if (since !== undefined) next.since = since;
+	if (next.headline === "") problems.push("headline is missing. The page needs one from its first update on");
 	checkReferences(next, problems);
 	if (problems.length > 0) throw new UpdateError(problems.join("\n"));
 
@@ -388,12 +392,9 @@ function checkReferences(story: Story, problems: string[]) {
 			problems.push(`jobs.${id}.group names ${job.group}, which is not a group`);
 		for (const need of job.needs)
 			if (!(need in story.jobs)) problems.push(`jobs.${id}.needs names ${need}, which is not a job`);
-		if (job.started !== undefined && job.finished !== undefined && job.finished < job.started)
+		if (job.started !== undefined && job.finished !== undefined && Date.parse(job.finished) < Date.parse(job.started) - minute)
 			problems.push(`jobs.${id} finished before it started`);
 	}
-	for (const [index, entry] of story.log.entries())
-		if (entry.job !== undefined && !(entry.job in story.jobs))
-			problems.push(`log[${index}].job names ${entry.job}, which is not a job`);
 
 	const finished = new Set<string>();
 	const visit = (id: string, path: string[]) => {
@@ -607,7 +608,8 @@ export interface RefreshInput {
 	failures: number;
 	state: ThreadState;
 	stateSince: number;
-	stateAtUpdate: ThreadState;
+	/** The thread entered its state after the page was last brought up to date. */
+	isNewState: boolean;
 	/** New messages from the user, finished runs, and pull requests that opened or closed. */
 	notable: number;
 	messages: number;
@@ -625,8 +627,8 @@ export function shouldRefresh(input: RefreshInput): boolean {
 	const sinceUpdate = now - Math.max(updatedAt, sentAt);
 	// A thread that waits on checks stops and starts within seconds, so a stop counts once it has lasted.
 	const settled = now - input.stateSince >= 2 * minute;
-	if (input.state !== "working" && input.state !== input.stateAtUpdate && settled) return true;
-	if (input.notable > 0) return sinceUpdate >= input.every * minute;
+	if (input.state !== "working" && input.isNewState && settled) return true;
+	if (input.notable > 0 || input.isNewState) return sinceUpdate >= input.every * minute;
 	return input.messages > 0 && sinceUpdate >= 3 * input.every * minute;
 }
 

@@ -20,6 +20,7 @@ export interface Thread {
 	title: string;
 	link: string;
 	status: string;
+	activeRunId: string | null;
 	createdAt: string;
 	updatedAt: string;
 	branch: string | null;
@@ -40,15 +41,22 @@ export async function sendMessage(id: string, text: string, fresh: boolean) {
 	await run(t3, ["thread", "send", ...(fresh ? ["--fresh"] : []), id, text], { timeout: 60_000 });
 }
 
+export const isBusy = (thread: Thread) =>
+	["preparing", "queued", "starting", "running", "waiting"].includes(thread.status);
+
 export function threadState(thread: Thread): ThreadState {
 	if (thread.pendingRequestCount > 0) return "needs-you";
-	if (["preparing", "queued", "starting", "running", "waiting"].includes(thread.status)) return "working";
+	if (isBusy(thread)) return "working";
 	// Between runs, a thread that watches a pull request is waiting for its checks.
 	return thread.pullRequests?.some(({ watching }) => watching) ? "working" : "stopped";
 }
 
 /** Updates the pull requests on record, asking GitHub only about those that may have changed. */
-export async function readPullRequests(thread: Thread, known: Facts["prs"]): Promise<Facts["prs"]> {
+export async function readPullRequests(
+	thread: Thread,
+	known: Facts["prs"],
+): Promise<{ prs: Facts["prs"]; problems: string[] }> {
+	const problems: string[] = [];
 	const prs: Facts["prs"] = {};
 	const wanted = new Map<string, number[]>();
 	for (const { host, repository, number, url, state } of thread.pullRequests ?? []) {
@@ -68,14 +76,19 @@ export async function readPullRequests(thread: Thread, known: Facts["prs"]): Pro
 	);
 	await Promise.all(
 		batches.map(async ({ repo, numbers }) => {
-			for (const pr of await askGitHub(repo, numbers)) {
-				const key = `${repo}#${pr.number}`;
-				const current = prs[key];
-				if (current !== undefined) prs[key] = { ...current, ...pr };
+			try {
+				for (const pr of await askGitHub(repo, numbers)) {
+					const key = `${repo}#${pr.number}`;
+					const current = prs[key];
+					if (current !== undefined) prs[key] = { ...current, ...pr };
+				}
+			} catch (error) {
+				const reason = error instanceof Error ? error.message.split("\n").slice(-2).join(" ").slice(0, 300) : error;
+				problems.push(`gh could not read ${repo}, so its pull requests may have no titles or times: ${reason}`);
 			}
 		}),
 	);
-	return prs;
+	return { prs, problems };
 }
 
 interface GitHubPullRequest {
