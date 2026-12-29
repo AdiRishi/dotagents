@@ -348,3 +348,21 @@ test("news that came while the server was off wakes the writer once, in a fresh 
 	assert.deepEqual(others, []);
 	assert.equal((await page()).updates.problem, undefined);
 });
+
+test("a question asked during a T3 Code outage still counts as news afterwards", async (t) => {
+	const { root, says, setMessages, monitor } = await bench(t);
+	const opening = [says("Rewrite the checkout", 1, "user")];
+	const cursor = async () => JSON.parse(await readFile(join(root, "home/abcdef12/cursor.json"), "utf8"));
+	await setMessages(opening);
+	await monitor(["start", "abcdef12-0000"]);
+	await monitor(["update", "abcdef12"], '{"headline": "Under way"}');
+	const covered = await cursor();
+
+	await writeFile(join(root, "thread.json"), "T3 Code is restarting");
+	assert.match((await monitor(["pull", "abcdef12"])).output, /T3 Code did not answer/);
+	await monitor(["update", "abcdef12"], "{}");
+	assert.deepEqual(await cursor(), covered);
+
+	await setMessages(opening, { pendingRequestCount: 1 });
+	assert.match((await monitor(["pull", "abcdef12"])).output, /The thread is waiting for the user/);
+});

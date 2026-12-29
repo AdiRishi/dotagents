@@ -379,11 +379,13 @@ class Monitor {
 
 			const files = this.#story.watch.flatMap(notesIn);
 			const contents = Object.fromEntries(files.map((path) => [path, readFileSync(path, "utf8").split("\n")]));
+			// Nothing about the state was learned while T3 Code was out of reach, so the page still owes it an update.
+			const covered = facts.state === "unreachable" ? this.#cursor : facts;
 			this.#pulled = {
 				messages: this.#messages.length,
 				prs: Object.fromEntries(Object.entries(facts.prs).map(([key, { state }]) => [key, state])),
-				state: facts.state === "unreachable" ? this.#cursor.state : facts.state,
-				since: facts.since,
+				state: covered.state,
+				since: covered.since,
 				files: contents,
 			};
 			const news: News = {
