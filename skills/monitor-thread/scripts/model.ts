@@ -54,8 +54,11 @@ export interface Story {
 	watch: string[];
 	notes: string[];
 	pauses: [from: string, to: string][];
-	/** When the thread entered the state it was first seen in, which the server cannot know. */
-	since?: string;
+	/**
+	 * When the thread really entered the state it was first seen in, beside the server's guess. The guess itself
+	 * never changes, because the server recognises a state by when it saw it begin.
+	 */
+	since?: { guess: string; actual: string };
 	/** Each finish time the page has shown, so it can say when the finish moves. */
 	forecasts: { at: string; finish: string }[];
 }
@@ -359,8 +362,10 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		pauses: pauses ?? story.pauses,
 		forecasts: story.forecasts,
 	};
-	const since = update.since ?? story.since;
-	if (since !== undefined) next.since = since;
+	if (update.since) {
+		if (facts.sinceIsKnown) problems.push("since is only for a state that began before monitoring, and the server saw this one begin");
+		next.since = { guess: facts.since, actual: update.since };
+	} else if (story.since !== undefined) next.since = story.since;
 	if (next.headline === "") problems.push("headline is missing. The page needs one from its first update on");
 	checkReferences(next, problems);
 	if (problems.length > 0) throw new UpdateError(problems.join("\n"));
@@ -371,14 +376,6 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		if (next.forecasts.at(-1)?.finish !== shown) next.forecasts = [...next.forecasts, { at, finish: shown }];
 	}
 	return next;
-}
-
-/** Takes the agent's word for when the thread entered the state it was first seen in. */
-export function withSince(facts: Facts, since: string | undefined): Facts {
-	if (since === undefined || facts.sinceIsKnown) return facts;
-	const [first, ...later] = facts.stops;
-	const stops = first === undefined ? [] : [{ ...first, from: since }, ...later];
-	return { ...facts, since, sinceIsKnown: true, stops };
 }
 
 /** Turns "760" into "owner/repo#760", the key that facts use. */
@@ -463,12 +460,17 @@ function workingHours(from: number, to: number, pauses: [number, number][]): num
 	return Math.max(0, to - from - idle) / hour;
 }
 
+/** When the thread entered its state, or undefined when nobody knows. */
+export function startOfState(story: Story, facts: Facts): string | undefined {
+	return facts.sinceIsKnown ? facts.since : story.since?.actual;
+}
+
 /** Times nothing ran, from the agent and from what the server saw, joined where they overlap. */
 export function idleTimes(story: Story, facts: Facts, now: Date): [number, number][] {
 	const all = [
 		...story.pauses.map(([from, to]): [number, number] => [Date.parse(from), Date.parse(to)]),
 		...facts.stops.map(({ from, to }): [number, number] => [
-			Date.parse(from),
+			Date.parse(from === story.since?.guess ? story.since.actual : from),
 			to === undefined ? now.getTime() : Date.parse(to),
 		]),
 	].toSorted((a, b) => a[0] - b[0]);
@@ -691,7 +693,7 @@ export function view(story: Story, facts: Facts, updates: Updates, now: Date) {
 		createdAt: facts.createdAt,
 		state: facts.state,
 		status: facts.status,
-		since: facts.sinceIsKnown ? facts.since : undefined,
+		since: startOfState(story, facts),
 		latest: facts.latest,
 		goal: story.goal,
 		headline: story.headline,

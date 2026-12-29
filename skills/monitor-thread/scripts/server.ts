@@ -28,7 +28,6 @@ import {
 	type ThreadState,
 	UpdateError,
 	view,
-	withSince,
 } from "./model.ts";
 import { isBusy, type Message, readCommits, readPullRequests, readThread, sendMessage, threadState } from "./sources.ts";
 
@@ -422,16 +421,13 @@ class Monitor {
 
 	update(input: unknown) {
 		return this.#inTurn(async () => {
-			let facts = this.#facts;
+			const facts = this.#facts;
 			if (facts === undefined) throw new Error("Run start or pull first.");
 			const now = new Date();
 			this.#story = applyUpdate(this.#story, input, facts, now);
 			save(this.#path("story.json"), this.#story);
-			facts = withSince(facts, this.#story.since);
-			this.#facts = facts;
-			save(this.#path("facts.json"), facts);
 			if (this.#pulled !== undefined) {
-				this.#cursor = { ...this.#pulled, since: facts.since };
+				this.#cursor = this.#pulled;
 				this.#pulled = undefined;
 				save(this.#path("cursor.json"), this.#cursor);
 			}

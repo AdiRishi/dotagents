@@ -14,7 +14,7 @@ import {
 	type RefreshInput,
 	shouldRefresh,
 	UpdateError,
-	withSince,
+	view,
 } from "../../skills/monitor-thread/scripts/model.ts";
 
 const now = new Date("2026-03-02T12:00:00Z");
@@ -104,11 +104,24 @@ test("time the thread spent stopped pushes the finish back and is not counted as
 	const seen = { ...facts, stops: [{ from: at("09:30"), to: at("11:30") }] };
 	assert.equal(hoursFromNow(forecast(tell(update, emptyStory, judged), seen, now).finish?.mid), 1);
 
-	const guessed = { ...facts, sinceIsKnown: false, stops: [{ from: at("11:25"), to: at("11:30") }] };
-	assert.equal(hoursFromNow(forecast(tell(update, emptyStory, judged), withSince(guessed, at("09:30")), now).finish?.mid), 1);
-
 	const told = tell({ ...update, pauses: [[at("09:30"), at("11:30")]] }, emptyStory, judged);
 	assert.equal(hoursFromNow(forecast(told, facts, now).finish?.mid), 1);
+});
+
+test("the stop time an agent supplies can be corrected, and still counts once the thread resumes", () => {
+	const stopped: Facts = { ...facts, state: "stopped", since: at("11:55"), sinceIsKnown: false, stops: [{ from: at("11:55") }] };
+	const updates = { on: true };
+	assert.equal(view(emptyStory, stopped, updates, now).since, undefined);
+
+	const wrong = applyUpdate(emptyStory, { headline: "Stopped", since: at("03:00") }, stopped, now);
+	const story = applyUpdate(wrong, { since: at("09:00") }, stopped, now);
+	assert.equal(view(story, stopped, updates, now).since, at("09:00"));
+
+	const resumed: Facts = { ...stopped, state: "working", since: at("11:58"), sinceIsKnown: true, stops: [{ from: at("11:55"), to: at("11:58") }] };
+	const seen = view(story, resumed, updates, now);
+	assert.equal(seen.since, at("11:58"));
+	assert.deepEqual(seen.idle, [[Date.parse(at("09:00")), Date.parse(at("11:58"))]]);
+	assert.throws(() => applyUpdate(story, { since: at("10:00") }, resumed, now), /the server saw this one begin/);
 });
 
 test("no finish time is claimed for an open plan or for work of unknown size", () => {

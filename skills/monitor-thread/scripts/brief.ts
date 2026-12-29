@@ -1,5 +1,5 @@
 // What the agent reads before it updates a page.
-import { type Facts, forecast, type PullRequest, type Story } from "./model.ts";
+import { type Facts, forecast, type PullRequest, startOfState, type Story } from "./model.ts";
 
 export interface StampedMessage {
 	number: number;
@@ -127,12 +127,13 @@ export function brief(options: {
 	const { story, facts, news, now } = options;
 	const isFirst = story.headline === "";
 	const messages = showMessages(news.messages);
+	const since = startOfState(story, facts);
 	const claimed = new Set(Object.values(story.jobs).flatMap(({ prs }) => prs));
 	const unsorted = Object.entries(facts.prs).filter(([key, pr]) => !claimed.has(key) && pr.state !== "closed");
 
 	const sections = [
 		`# Monitoring "${facts.title}"`,
-		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}")${facts.sinceIsKnown ? ` for ${ago(facts.since, now)}` : ". It is not known since when, so set `since`"}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nTranscript, with every message in full: ${options.transcript}`,
+		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}")${since === undefined ? ". It is not known since when, so set `since`" : ` for ${ago(since, now)}`}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nTranscript, with every message in full: ${options.transcript}`,
 		isFirst ? "This page has no story yet. Write its first one." : `## What the page says now\n\n${currentPage(story, facts, now)}`,
 		facts.state === "needs-you" &&
 			`## The thread is waiting for the user\n\nIts question is not in the messages below. Find it with \`t3_pending_request\`, using \`list\` and then \`read\` for thread ${facts.threadId}, and put it in \`needsYou\`. When nothing is listed, it is a permission request that shows only in the thread. Only the user answers it.`,
