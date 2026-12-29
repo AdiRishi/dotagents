@@ -210,6 +210,7 @@ export default defineConfig({
 			upstream: `${pstack}/skills/maintain-verification-skill`,
 			changes: `Looks for the verify skill in .agents/skills instead of .cursor/skills. ${addedCodexMetadata}`,
 		},
+		"monitor-thread": {},
 		"orchestrate-claude": {
 			harnesses: ["claude-code"],
 		},

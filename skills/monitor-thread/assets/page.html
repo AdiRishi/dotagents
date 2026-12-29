@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thread progress</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap">
+<style>
+:root {
+	color-scheme: light dark;
+	--bg: light-dark(#ffffff, #161616);
+	--sunk: light-dark(#f5f5f5, #1f1f1f);
+	--line: light-dark(#e5e5e5, #303030);
+	--edge: light-dark(#bdbdbd, #5a5a5a);
+	--past: light-dark(#a3a3a3, #757575);
+	--ink: light-dark(#171717, #f0f0f0);
+	--soft: light-dark(#5f5f5f, #a8a8a8);
+	--live: light-dark(#2f5fe8, #7d9dff);
+	--live-soft: light-dark(#dfe7ff, #263258);
+	--good: light-dark(#1b8a4b, #4cc38a);
+	--ask: light-dark(#9a5b00, #f0b04a);
+	--ask-soft: light-dark(#fff4dc, #33270f);
+	--bad: light-dark(#c4362f, #f47a72);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 Geist, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 980px; margin: auto; padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 36px) 80px; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1 { font-size: clamp(23px, 3.4vw, 30px); line-height: 1.22; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: 18px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: 15px; font-weight: 600; }
+a { color: var(--live); text-decoration: none; }
+a:hover, .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; text-align: left; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; border-radius: 4px; }
+.soft { color: var(--soft); }
+.small { font-size: 14px; }
+.link { color: var(--live); }
+section { margin-top: 44px; }
+section:empty, p:empty { display: none; }
+
+.state { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; font-size: 14px; color: var(--soft); margin-bottom: 14px; }
+.state b { color: var(--ink); font-weight: 600; }
+.state .end { margin-left: auto; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--past); }
+.dot.working { background: var(--live); animation: breathe 2.4s ease-in-out infinite; }
+.dot.asking { background: var(--ask); }
+.dot.finished { background: var(--good); }
+.dot.lost { background: var(--bad); }
+@keyframes breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--live) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .dot.working { animation: none; } }
+#summary { margin-top: 10px; max-width: 68ch; }
+#since { margin-top: 8px; color: var(--live); }
+#latest { margin-top: 12px; max-width: 68ch; font-size: 14px; color: var(--soft); }
+#latest q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
+#latest q::before, #latest q::after { content: none; }
+#trouble { margin-top: 14px; color: var(--bad); max-width: 68ch; }
+
+.asks { background: var(--ask-soft); border-radius: 12px; padding: 18px 20px; }
+.asks h2 { color: var(--ask); }
+.asks li { margin-top: 12px; max-width: 72ch; }
+
+.now li { display: grid; grid-template-columns: 1fr max-content; gap: 2px 20px; padding: 11px 0; border-top: 1px solid var(--line); }
+.now li > p { grid-row: 2; grid-column: 1 / -1; }
+.now { margin-top: 10px; }
+.now li:first-child { border: 0; }
+.now .name { font-weight: 500; }
+@media (min-width: 700px) { .now li { grid-template-columns: 30% 1fr max-content; } .now li > p { grid-area: auto; } }
+
+.head { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; align-items: end; }
+.head > div:first-child { flex: 1 1 340px; }
+.head p { max-width: 64ch; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: flex; padding: 2px; border-radius: 8px; background: var(--sunk); font-size: 14px; }
+.pick button { padding: 4px 11px; border-radius: 6px; color: var(--soft); }
+.pick [aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+
+.chart { position: relative; margin-top: 18px; --label: 42%; }
+@media (min-width: 700px) { .chart { --label: 300px; } }
+.grid { position: absolute; inset: 0 0 0 var(--label); pointer-events: none; }
+.grid i { position: absolute; top: 24px; bottom: 0; width: 1px; background: var(--line); }
+.grid .idle { background: repeating-linear-gradient(135deg, var(--sunk) 0 4px, transparent 4px 8px); }
+.grid .today { background: var(--ink); width: 1.5px; }
+.axis { position: relative; height: 24px; margin-left: var(--label); font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.axis span { position: absolute; white-space: nowrap; }
+.axis .today { color: var(--bg); background: var(--ink); border-radius: 4px; padding: 0 6px; transform: translateX(-50%); z-index: 1; line-height: 18px; }
+.row { position: relative; display: grid; grid-template-columns: var(--label) 1fr; width: 100%; align-items: center; border-top: 1px solid var(--line); }
+.row > :first-child { display: flex; gap: 9px; align-items: flex-start; padding: 9px 14px 9px 0; line-height: 1.35; }
+.row .txt span { display: block; font-size: 13px; font-weight: 400; color: var(--soft); }
+.row.group { font-weight: 500; min-height: 54px; }
+.row.job { border-color: transparent; font-size: 14px; min-height: 38px; }
+.row.job > :first-child { padding-left: 25px; }
+.row:hover .txt b, .row[aria-expanded="true"] .txt b { color: var(--live); }
+.txt b { font-weight: inherit; }
+.track { position: relative; align-self: stretch; }
+.track i { position: absolute; }
+.track .span { bottom: 9px; height: 3px; border-radius: 2px; background: var(--past); }
+.track .col { bottom: 13px; background: var(--past); border-radius: 2px 2px 0 0; }
+.track .live { background: var(--live); }
+.track .hit { top: 0; bottom: 0; }
+.track .hit:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.track .bar { top: 50%; height: 10px; margin-top: -5px; border-radius: 5px; background: var(--past); min-width: 4px; }
+.track .bar.live { background: var(--live); }
+.track .guess { top: 50%; height: 10px; margin-top: -5px; border-radius: 0 5px 5px 0; background: var(--live-soft); }
+.track .guess.far { background: none; border: 1px dashed var(--edge); border-left: 0; }
+.track .guess.todo { border: 1px solid var(--edge); border-radius: 5px; background: var(--bg); }
+.icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.icon.done { color: var(--good); } .icon.active { color: var(--live); } .icon.todo, .icon.ready { color: var(--edge); } .icon.parked { color: var(--ask); }
+.why { position: relative; padding: 2px 0 12px 25px; max-width: 72ch; font-size: 14px; color: var(--soft); background: var(--bg); }
+
+.detail { position: relative; background: var(--sunk); border-radius: 12px; padding: 16px 20px 18px; margin: 6px 0 14px; }
+.detail .top { display: flex; gap: 16px; justify-content: space-between; }
+.detail p { max-width: 72ch; margin-top: 4px; }
+.detail dl { display: grid; gap: 4px 20px; margin-top: 12px; font-size: 14px; }
+.detail dt { color: var(--soft); }
+.detail dd { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.detail dd ul { width: 100%; }
+@media (min-width: 560px) { .detail dl { grid-template-columns: max-content 1fr; } }
+
+.flow { position: relative; padding: 14px 0 20px; display: grid; gap: 34px; }
+.flow.wide { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 40px; align-items: center; }
+.flow > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.flow > svg path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.flow > svg path.on { stroke: var(--live); stroke-width: 2; }
+.layer { display: flex; flex-wrap: wrap; gap: 10px; }
+.wide .layer { flex-direction: column; flex-wrap: nowrap; }
+.node { position: relative; display: flex; gap: 8px; padding: 9px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; font-weight: 500; line-height: 1.35; flex: 0 1 200px; }
+.wide .node { flex: none; }
+.node:hover, .node[aria-expanded="true"] { border-color: var(--live); }
+
+.log { margin-top: 6px; }
+.log .day { padding: 18px 0 2px; font-size: 14px; font-weight: 600; }
+.log .item { display: grid; grid-template-columns: 74px 1fr; gap: 0 12px; padding: 7px 0; }
+.log time { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.log .kind { font-weight: 500; }
+.log .kind.problem { color: var(--bad); } .log .kind.decision { color: var(--live); }
+.log .item p { max-width: 70ch; }
+.log .fresh { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; color: var(--live); }
+.log .fresh::after { content: ""; flex: 1; border-top: 1px solid var(--live); }
+
+details { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 16px; }
+summary { cursor: pointer; font-weight: 500; }
+details p, details table { margin-top: 10px; max-width: 72ch; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+th, td { text-align: left; padding: 6px 16px 6px 0; border-top: 1px solid var(--line); vertical-align: top; font-weight: 400; }
+thead th { color: var(--soft); border: 0; }
+#tip { position: fixed; z-index: 5; pointer-events: none; max-width: 290px; padding: 9px 12px; font-size: 13px; line-height: 1.45; background: var(--ink); color: var(--bg); border-radius: 8px; }
+#tip p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<header>
+	<div class="state" id="state"></div>
+	<h1 id="headline"></h1>
+	<p id="summary"></p>
+	<p id="since"></p>
+	<p id="latest"></p>
+	<p id="trouble"></p>
+</header>
+<section id="asks"></section>
+<section id="now"></section>
+<section id="plan"></section>
+<section id="log"></section>
+<div id="about"></div>
+</main>
+<div id="tip" hidden></div>
+<script>
+let data = /*DATA*/ null;
+
+const minute = 60_000, hour = 60 * minute, day = 24 * hour;
+const $ = (id) => document.getElementById(id);
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const round = (value, step) => Math.round(value / step) * step;
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
+// Times, in the reader's own zone and format.
+const clockOf = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const dateOf = (t, weekday = "short") => new Date(t).toLocaleDateString([], { weekday, day: "numeric", month: "short" });
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const lasting = (ms) => {
+	const m = ms / minute;
+	if (m < 1) return "less than a minute";
+	if (m < 60) return `${Math.round(m)} min`;
+	if (m < 600) return `${Math.floor(Math.round(m) / 60)} h${Math.round(m) % 60 ? ` ${Math.round(m) % 60} min` : ""}`;
+	return m < 2880 ? `${Math.round(m / 60)} h` : `${round(m / 1440, 0.5)} days`;
+};
+const roughly = (hours) => {
+	const m = hours * 60;
+	if (m < 8) return "a few minutes";
+	if (m < 55) return `${round(m, 5)} min`;
+	if (hours < 10) return `${round(hours, 0.5)} h`;
+	return hours < 36 ? `${Math.round(hours)} h` : `${round(hours / 24, 0.5)} days`;
+};
+const between = ({ lo, hi }) => {
+	const [a, b] = [roughly(lo), roughly(Math.max(hi, 0.1))];
+	const [x, unit] = a.split(" "), [y, other] = b.split(" ");
+	return a === b ? (a === "a few minutes" ? a : `about ${a}`) : unit === other && a !== "a few minutes" ? `${x} to ${y} ${unit}` : `${a} to ${b}`;
+};
+const when = (t) => {
+	const ahead = t - Date.now();
+	if (ahead > 40 * hour) return dateOf(t, "long");
+	const at = round(t, ahead < hour / 2 ? minute : ahead < 2 * hour ? 5 * minute : 30 * minute);
+	const dayName = sameDay(at, Date.now()) ? "" : sameDay(at, Date.now() + day) ? " tomorrow" : ` ${new Date(at).toLocaleDateString([], { weekday: "long" })}`;
+	return `${clockOf(at)}${dayName}`;
+};
+const past = (t) => (sameDay(t, Date.now()) ? clockOf(t) : `${clockOf(t)} on ${dateOf(t)}`);
+
+const icons = {
+	done: '<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.8 8.2 2.2 2.2 4.2-4.6" fill="none" stroke="var(--bg)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+	active: '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4a4 4 0 0 1 0 8z" fill="currentColor"/>',
+	todo: '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+	parked: '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+};
+const statusName = { done: "Done", active: "In progress", ready: "Ready to start", todo: "Not started", parked: "Parked" };
+const icon = (status) => `<svg class="icon ${status}" viewBox="0 0 16 16" role="img" aria-label="${statusName[status]}">${icons[status] ?? icons.todo}</svg>`;
+
+// What the reader has opened survives updates and reloads.
+const key = `monitor-thread${location.pathname}`;
+const saved = (() => { try { return JSON.parse(localStorage[key] ?? "{}"); } catch { return {}; } })();
+const ui = { group: undefined, job: undefined, view: "time", range: "all", kind: "all", all: false, about: false, ...saved.ui };
+let seen = saved.seen;
+let mark = saved.mark;
+const remember = () => { try { localStorage[key] = JSON.stringify({ ui, seen, mark }); } catch {} };
+
+/** After ten quiet minutes, whatever came in since then counts as new. */
+function look() {
+	const now = Date.now();
+	if (seen !== undefined && now - seen > 10 * minute) { mark = seen; render(); }
+	if (seen === undefined || now - seen > 5_000) { seen = now; remember(); }
+}
+for (const event of ["pointermove", "pointerdown", "wheel", "scroll", "keydown", "touchmove"]) addEventListener(event, look, { passive: true });
+
+let isLive = false, misses = 0;
+const shown = {};
+/** Replaces a part of the page only when it changed, so reading and focus are left alone. */
+function put(id, html) {
+	if (shown[id] === html) return;
+	shown[id] = html;
+	const focus = $(id).contains(document.activeElement) ? document.activeElement.dataset.k : undefined;
+	$(id).innerHTML = html;
+	if (focus) $(id).querySelector(`[data-k="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+
+const jobsIn = (group) => data.jobs.filter((job) => (group.id === null ? !data.groups.some(({ id }) => id === job.group) : job.group === group.id));
+const jobOf = (id) => data.jobs.find((job) => job.id === id);
+const isOver = (job) => job.status === "done" || job.status === "parked";
+const counted = () => data.jobs.filter((job) => job.status !== "parked");
+const isFinished = () => data.state === "stopped" && data.plan === "fixed" && counted().length > 0 && counted().every(isOver);
+
+function stateLine() {
+	const lasted = lasting(Date.now() - Date.parse(data.since));
+	const isAsking = data.state === "needs-you" || (data.state === "stopped" && data.needsYou.some(({ blocking }) => blocking));
+	const [dot, name] =
+		data.state === "unreachable" ? ["lost", "T3 Code isn’t answering"]
+		: data.state === "working" ? ["working", data.status === "waiting" || data.status === "completed" ? "Waiting on checks or other agents" : "Working"]
+		: isAsking ? ["asking", "Waiting for you"]
+		: isFinished() ? ["finished", "Finished"]
+		: ["", data.status === "failed" ? "Stopped after an error" : data.status === "interrupted" ? "Interrupted" : "Stopped"];
+	const updates = !data.updates.on && data.updates.stoppedAt ? `Updates stopped ${past(data.updates.stoppedAt)}`
+		: !isLive && misses > 0 ? `Saved copy from ${past(data.updates.at ?? data.since)}`
+		: data.updates.at ? `Story updated ${lasting(Date.now() - Date.parse(data.updates.at))} ago` : "";
+	return `<span class="dot ${dot}"></span><span><b>${name}</b>${data.state === "unreachable" ? "" : ` for ${lasted}`}</span><a href="${esc(data.link)}" target="_blank" rel="noopener">${esc(data.title)}</a><span class="end">${updates}</span>`;
+}
+
+function newSince() {
+	if (mark === undefined) return "";
+	const after = (t) => t !== undefined && Date.parse(t) > mark;
+	const counts = [
+		[data.jobs.filter((job) => after(job.end)).length, "job done", "jobs done"],
+		[data.landed.filter((item) => after(item.at)).length, `${data.landedKind} ${data.landedKind === "commit" ? "added" : "merged"}`, `${data.landedKind}s ${data.landedKind === "commit" ? "added" : "merged"}`],
+		...[["decision"], ["problem"], ["finding"]].map(([kind]) => [data.log.filter((entry) => entry.kind === kind && after(entry.at)).length, `new ${kind}`, `new ${kind}s`]),
+	].filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many));
+	return `Since you looked at ${past(mark)}: ${counts.length ? counts.join(", ") : "nothing new"}.`;
+}
+
+const leftOf = (job) => {
+	if (job.ongoing) return "runs throughout";
+	if (!job.forecast) return "";
+	if (job.forecast.overdue) return "taking longer than expected";
+	const left = (t) => Math.max(0, t - Date.now()) / hour;
+	return `${between({ lo: left(job.forecast.finish.lo), hi: left(job.forecast.finish.hi) })} left`;
+};
+
+function asks() {
+	if (!data.needsYou.length) return "";
+	const sorted = data.needsYou.toSorted((a, b) => b.blocking - a.blocking);
+	return `<div class="asks"><h2>${sorted.some(({ blocking }) => blocking) ? "Work is waiting for you" : "For you, when you have a moment"}</h2><ul>${sorted
+		.map((ask) => `<li><h3>${esc(ask.title)}</h3><p>${esc(ask.text)}</p><p class="small soft">${sorted.some(({ blocking }) => blocking) && !ask.blocking ? "Not urgent. " : ""}Asked ${past(ask.since)}</p></li>`)
+		.join("")}</ul></div>`;
+}
+
+function nowList() {
+	const active = data.jobs.filter((job) => job.status === "active"), most = 5;
+	if (!active.length) return "";
+	const agents = (job) => (job.agents.length ? `<br><button class="link small" data-k="agents-${esc(job.id)}" data-go="${esc(job.id)}">${plural(job.agents.length, "agent")}</button>` : "");
+	return `<h2>${data.state === "working" ? "Happening now" : "Where it stopped"}</h2><ul class="now">${active
+		.slice(0, most)
+		.map((job) => `<li><div><button class="name link" data-k="now-${esc(job.id)}" data-go="${esc(job.id)}">${esc(job.name)}</button></div><p>${esc(job.now ?? job.what)}${agents(job)}</p><span class="soft small">${data.state === "working" ? leftOf(job) : ""}</span></li>`)
+		.join("")}</ul>${active.length > most ? `<p class="soft small">${active.length - most} more under way, in the plan below.</p>` : ""}`;
+}
+
+// The plan: every group and job on one shared time axis.
+
+function planHead() {
+	const done = counted().filter(isOver).length, active = data.jobs.filter((job) => job.status === "active").length;
+	const title = data.plan === "fixed" ? `${done} of ${plural(counted().length, "job")} done` : `${plural(done, "job")} done, ${active} under way`;
+	let text = "";
+	if (data.plan === "open") text = "The thread hasn’t settled on a full list of work, so there is no finish time.";
+	else if (data.finish) {
+		const { lo, mid, hi } = data.finish;
+		const move = data.slip ? ` That is ${roughly(Math.abs(data.slip.minutes) / 60)} ${data.slip.minutes > 0 ? "later" : "earlier"} than it looked at ${past(data.slip.since)}.` : "";
+		const range = when(lo) === when(hi) ? "" : ` It could be anywhere from ${when(lo)} to ${when(hi)}.`;
+		text = data.state === "working"
+			? `Should finish around <b>${when(mid)}</b>.${range}${move}`
+			: `${capital(between({ lo: (lo - Date.now()) / hour, hi: (hi - Date.now()) / hour }))} of work is left once the thread starts again.`;
+	} else if (counted().some((job) => !isOver(job))) text = "There is no finish time yet, because some of the work can’t be sized.";
+	return [title, text];
+}
+
+function domain() {
+	const now = round(Date.now(), minute);
+	const times = [...data.jobs.map((job) => job.start), ...data.landed.map((item) => item.opened ?? item.at)].filter(Boolean).map(Date.parse);
+	const first = Math.min(now - 5 * minute, ...(times.length ? times : [Date.parse(data.createdAt)]));
+	const canZoom = now - first > 36 * hour;
+	const from = canZoom && ui.range === "day" ? now - day : first;
+	const finish = data.state === "working" ? Math.max(0, ...data.jobs.flatMap((job) => job.forecast ? [job.forecast.finish.hi] : [])) : 0;
+	const to = Math.max(now + (now - from) * 0.04, Math.min(finish, now + (now - from) * 0.7));
+	return { now, from, to, canZoom };
+}
+
+const steps = [5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080].map((m) => m * minute);
+
+function timeChart(groups) {
+	const width = Math.max(120, $("plan").clientWidth - (innerWidth >= 700 ? 300 : $("plan").clientWidth * 0.42));
+	const { now, from, to } = domain();
+	const x = (t) => ((Math.min(Math.max(t, from), to) - from) / (to - from)) * 100;
+	const zone = new Date(now).getTimezoneOffset() * minute;
+	const floor = (t, step) => Math.floor((t - zone) / step) * step + zone;
+
+	const tick = steps.find((step) => ((to - from) / step) * 78 <= width) ?? steps.at(-1);
+	const ticks = [];
+	for (let t = floor(from, tick) + tick; t < to; t += tick) ticks.push(t);
+	const label = (t) => (tick >= day || new Date(t).getHours() + new Date(t).getMinutes() === 0 ? dateOf(t) : new Date(t).toLocaleTimeString([], tick < hour ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" }));
+	const clear = (t) => {
+		const left = (x(t) * width) / 100, right = left + label(t).length * 6.5, middle = (x(now) * width) / 100;
+		return right < width && (right < middle - 24 || left > middle + 24);
+	};
+	const axis = `<div class="axis"><span class="today" style="left:clamp(18px,${x(now)}%,calc(100% - 18px))">Now</span>${ticks.filter(clear).map((t) => `<span style="left:${x(t)}%">${label(t)}</span>`).join("")}</div>`;
+	const grid = `<div class="grid">${data.idle.filter(([a, b]) => b > from && b - a > (to - from) / 200).map(([a, b]) => `<i class="idle" style="left:${x(a)}%;width:${x(b) - x(a)}%"></i>`).join("")}${ticks.map((t) => `<i style="left:${x(t)}%"></i>`).join("")}<i class="today" style="left:${x(now)}%"></i></div>`;
+
+	const size = steps.find((step) => ((to - from) / step) * 7 <= width) ?? steps.at(-1);
+	const bins = new Map();
+	const landedIn = (items) => {
+		const own = new Map();
+		for (const item of items) if (item.at && Date.parse(item.at) >= from) {
+			const bin = floor(Date.parse(item.at), size);
+			own.set(bin, [...(own.get(bin) ?? []), item]);
+		}
+		return own;
+	};
+	for (const group of groups) bins.set(group, landedIn(group.landed));
+	const most = Math.max(1, ...[...bins.values()].flatMap((own) => [...own.values()].map((items) => items.length)));
+
+	const columns = (group, isLiveRow) => [...bins.get(group)].map(([bin, items]) => {
+		const left = x(Math.max(bin, from)), wide = Math.max(x(bin + size) - left, 0.4);
+		const tip = `${dateOf(bin)}, ${clockOf(bin)} to ${clockOf(bin + size)}\n${plural(items.length, data.landedKind)} ${data.landedKind === "commit" ? "added" : "merged"}\n${items.slice(0, 6).map((item) => item.label).join("\n")}${items.length > 6 ? `\nand ${items.length - 6} more` : ""}`;
+		return `<i class="col${isLiveRow ? " live" : ""}" style="left:calc(${left}% + 1px);width:calc(${wide}% - 2px);height:${Math.max(3, (items.length / most) * 30)}px"></i><i class="hit" data-tip="${esc(tip)}" style="left:${left}%;width:${wide}%"></i>`;
+	}).join("");
+
+	const groupTrack = (group) => {
+		const jobs = group.jobs, starts = jobs.map((job) => job.start).filter(Boolean).map(Date.parse);
+		const isActive = jobs.some((job) => job.status === "active");
+		const ends = jobs.map((job) => job.end).filter(Boolean).map(Date.parse);
+		const end = isActive ? now : Math.max(...ends, ...starts);
+		const span = starts.length && end > from ? `<i class="span${isActive ? " live" : ""}" style="left:${x(Math.min(...starts))}%;width:max(3px,${x(end) - x(Math.min(...starts))}%)"></i>` : "";
+		const guess = data.state === "working" ? Math.max(0, ...jobs.map((job) => job.forecast?.finish.mid ?? 0)) : 0;
+		const first = isActive ? now : Math.min(...jobs.flatMap((job) => job.forecast ? [job.forecast.start] : []));
+		return `<span class="track">${span}${columns(group, isActive)}${guess > now && Number.isFinite(first) ? `<i class="span" style="left:${x(first)}%;width:${x(guess) - x(first)}%;background:var(--live-soft)"></i>` : ""}</span>`;
+	};
+	const jobTrack = (job) => {
+		const begun = job.start ?? job.end, start = begun && Date.parse(begun), guess = data.state === "working" ? job.forecast : undefined;
+		const end = job.end ? Date.parse(job.end) : job.status === "active" ? now : job.status === "done" ? start : undefined;
+		let marks = "";
+		if (start && end && end > from) marks += `<i class="bar${job.status === "active" ? " live" : ""}" style="left:${x(start)}%;width:${x(end) - x(start)}%"></i>`;
+		if (guess && job.status === "active") marks += `<i class="guess" style="left:${x(now)}%;width:${x(guess.finish.mid) - x(now)}%"></i><i class="guess far" style="left:${x(guess.finish.mid)}%;width:${x(guess.finish.hi) - x(guess.finish.mid)}%"></i>`;
+		else if (guess && guess.start < to) marks += `<i class="guess todo" style="left:${x(guess.start)}%;width:max(6px,${x(guess.finish.mid) - x(guess.start)}%)"></i>`;
+		return `<span class="track">${marks}</span>`;
+	};
+	return { axis, grid, groupTrack, jobTrack };
+}
+
+const jobNote = (job) => job.status === "active" ? (data.state === "working" ? leftOf(job) : "")
+	: job.status === "done" ? (job.start && job.end ? `took ${lasting(job.took !== undefined ? job.took * hour : Date.parse(job.end) - Date.parse(job.start))}` : "")
+	: job.status === "parked" ? "parked"
+	: job.forecast ? `${between(job.forecast.work)} of work` : job.status === "ready" ? "ready to start" : "";
+
+function detail(job) {
+	const links = (ids) => ids.map((id) => `<button class="link" data-k="dep-${esc(id)}" data-go="${esc(id)}">${esc(jobOf(id).name)}</button>`).join("");
+	const line = (name, html) => (html ? `<dt>${name}</dt><dd>${html}</dd>` : "");
+	const guess = job.forecast && data.state === "working" ? `${job.status === "active" ? capital(leftOf(job)) : `${capital(between(job.forecast.work))} of work`}, ${job.forecast.basis === "judged" ? `judged ${past(job.judgedAt)}` : `the usual size of the ${data.measured} jobs finished so far`}` : "";
+	return `<div class="detail"><div class="top"><h3>${esc(job.name)}</h3><button class="link small" data-k="close" data-job="${esc(job.id)}">Close</button></div><p>${esc(job.what)}</p>${job.now ? `<p>${esc(job.now)}</p>` : ""}${job.note ? `<p class="soft">${esc(job.note)}</p>` : ""}<dl>${line("Status", statusName[job.status])}${line("Time", [job.start ? `Started ${past(job.start)}` : "", job.end ? `finished ${past(job.end)}` : ""].filter(Boolean).join(", "))}${line("Estimate", guess)}${line("Waits for", links(job.needs))}${line("Makes possible", links(job.next))}${line("Agents", job.agents.map((agent) => `<ul><li><b>${esc(agent.name)}</b>: ${esc(agent.doing)}</li></ul>`).join(""))}${line("Pull requests", job.prs.length ? `<ul>${job.prs.map((pr) => `<li><a href="${esc(pr.url)}" target="_blank" rel="noopener">#${pr.number}</a> ${esc(pr.title ?? "")} <span class="soft">${esc(pr.state)}</span></li>`).join("")}</ul>` : "")}${line("Id in the thread", esc(job.id))}</dl></div>`;
+}
+
+/** A job sits one layer after the last job it needs. Jobs that start a chain move next to what they feed. */
+function layers(jobs) {
+	const own = new Set(jobs.map(({ id }) => id));
+	const linked = jobs.filter((job) => [...job.needs, ...job.next].some((id) => own.has(id)));
+	const depth = {};
+	const deep = (id) => (depth[id] ??= Math.max(-1, ...jobOf(id).needs.filter((need) => own.has(need)).map(deep)) + 1);
+	for (const job of linked) deep(job.id);
+	for (const job of linked) if (!job.needs.some((id) => own.has(id))) depth[job.id] = Math.min(...job.next.filter((id) => own.has(id)).map((id) => depth[id])) - 1;
+	const result = [], place = {};
+	for (const job of linked) (result[depth[job.id]] ??= []).push(job);
+	for (const layer of result) {
+		const middle = (job) => { const known = job.needs.filter((id) => id in place); return known.length ? known.reduce((sum, id) => sum + place[id], 0) / known.length : 0.5; };
+		layer.sort((a, b) => middle(a) - middle(b));
+		layer.forEach((job, index) => { place[job.id] = (index + 0.5) / layer.length; });
+	}
+	return { layers: result, loose: jobs.filter((job) => !linked.includes(job)) };
+}
+
+function flow(jobs) {
+	const { layers: found, loose } = layers(jobs);
+	const node = (job) => `<button class="node" data-k="node-${esc(job.id)}" data-node="${esc(job.id)}" data-job="${esc(job.id)}" aria-expanded="${ui.job === job.id}">${icon(job.status)}<span>${esc(job.name)}</span></button>`;
+	const isWide = $("plan").clientWidth >= found.length * 165;
+	return `${found.length ? `<div class="flow${isWide ? " wide" : ""}"><svg aria-hidden="true"></svg>${found.map((layer) => `<div class="layer">${layer.map(node).join("")}</div>`).join("")}</div>` : ""}${loose.length ? `<div class="why" style="padding-left:0">${found.length ? "These don’t depend on each other or on the jobs above." : "These don’t depend on each other."}</div><div class="layer" style="margin-bottom:20px">${loose.map(node).join("")}</div>` : ""}`;
+}
+
+/** Connects the nodes where the layout put them, leaving out links that a longer chain already implies. */
+function drawLinks() {
+	const box = document.querySelector(".flow");
+	if (!box) return;
+	const isWide = box.classList.contains("wide"), frame = box.getBoundingClientRect();
+	const nodes = new Map([...box.querySelectorAll("[data-node]")].map((el) => [el.dataset.node, el.getBoundingClientRect()]));
+	const leads = (from, to) => jobOf(to).needs.some((id) => nodes.has(id) && (id === from || leads(from, id)));
+	const paths = [];
+	for (const [id, end] of nodes) for (const need of jobOf(id).needs) {
+		const start = nodes.get(need);
+		if (!start || jobOf(id).needs.some((other) => other !== need && nodes.has(other) && leads(need, other))) continue;
+		const isOn = ui.job === id || ui.job === need;
+		const [x1, y1, x2, y2] = isWide
+			? [start.right, start.top + start.height / 2, end.left, end.top + end.height / 2]
+			: [start.left + start.width / 2, start.bottom, end.left + end.width / 2, end.top];
+		const [a, b, c, d] = [x1 - frame.left, y1 - frame.top, x2 - frame.left, y2 - frame.top];
+		const bend = isWide ? `C${c - 20} ${b} ${c - 20} ${d} ${c} ${d}` : `C${a} ${d - 14} ${c} ${b + 14} ${c} ${d}`;
+		paths.push([isOn, `<path${isOn ? ' class="on"' : ""} d="M${a} ${b}${isWide ? `H${Math.max(a, c - 40)}` : ""}${bend}"/>`]);
+	}
+	box.querySelector(":scope > svg").innerHTML = paths.sort((p, q) => p[0] - q[0]).map(([, path]) => path).join("");
+}
+
+function plan() {
+	if (!data.jobs.length) return "";
+	const groups = data.groups.map((group) => ({ ...group, jobs: jobsIn(group) })).filter(({ jobs }) => jobs.length);
+	const ungrouped = jobsIn({ id: null });
+	const isGrouped = groups.length > 0;
+	if (ungrouped.length) groups.push({ id: null, name: isGrouped ? "Other work" : "All work", purpose: "", jobs: ungrouped });
+	for (const group of groups) group.landed = data.landed.filter((item) => item.job && group.jobs.some(({ id }) => id === item.job));
+	const loose = data.landed.filter((item) => !item.job && item.at);
+	const looseRow = { name: data.landedKind === "commit" ? "Commits" : "Not matched to a job", jobs: [], landed: loose };
+
+	const current = groups.find(({ jobs }) => jobs.some(({ status }) => status === "active")) ?? groups.find(({ jobs }) => !jobs.every(isOver)) ?? groups.at(-1);
+	const openId = ui.group === undefined ? String(current.id) : ui.group;
+	const chart = timeChart([...groups, looseRow]), [title, text] = planHead(), { canZoom } = domain();
+	const hasNeeds = data.jobs.some(({ needs }) => needs.length);
+	const isOrder = hasNeeds && ui.view === "order";
+	const pick = (name, options) => `<div class="pick">${options.map(([value, label]) => `<button data-k="${name}-${value}" data-set="${name}" data-value="${value}" aria-pressed="${ui[name] === value}">${label}</button>`).join("")}</div>`;
+
+	const landedNote = (n) => (n ? `, ${n} ${data.landedKind === "commit" ? "commits" : "merged"}` : "");
+	const rows = groups.map((group) => {
+		const own = group.jobs.filter((job) => job.status !== "parked"), done = own.filter(isOver).length;
+		const status = own.length && done === own.length ? "done" : group.jobs.some((job) => job.status === "active") ? "active" : "todo";
+		const isOpen = !isGrouped || String(group.id) === openId;
+		const header = isGrouped || group.landed.length
+			? `<${isGrouped ? `button data-k="group-${esc(group.id)}" data-group="${esc(group.id)}" aria-expanded="${isOpen}"` : "div"} class="row group"><span>${icon(status)}<span class="txt"><b>${esc(group.name)}</b><span>${done} of ${own.length} done${landedNote(group.landed.filter(({ at }) => at).length)}</span></span></span>${chart.groupTrack(group)}</${isGrouped ? "button" : "div"}>` : "";
+		if (!isOpen) return header;
+		const purpose = group.purpose ? `<p class="why">${esc(group.purpose)}</p>` : "";
+		const chosen = group.jobs.find(({ id }) => id === ui.job);
+		if (isOrder) return `${header}${purpose}<div style="position:relative;background:var(--bg)">${flow(group.jobs)}${chosen ? detail(chosen) : ""}</div>`;
+		return `${header}${purpose}${group.jobs.map((job) => `<button class="row job" data-k="job-${esc(job.id)}" data-job="${esc(job.id)}" aria-expanded="${job === chosen}"><span>${icon(job.status)}<span class="txt"><b>${esc(job.name)}</b><span>${jobNote(job)}</span></span></span>${chart.jobTrack(job)}</button>${job === chosen ? detail(job) : ""}`).join("")}`;
+	}).join("");
+	const last = loose.length ? `<div class="row group"><span><span class="txt" style="padding-left:25px"><b>${looseRow.name}</b><span>${plural(loose.length, data.landedKind)}</span></span></span>${chart.groupTrack(looseRow)}</div>` : "";
+	return `<div class="head"><div><h2>${title}</h2><p>${text}</p></div><div class="picks">${hasNeeds ? pick("view", [["time", "Timeline"], ["order", "Order"]]) : ""}${canZoom ? pick("range", [["all", "Whole run"], ["day", "Last 24 h"]]) : ""}</div></div><div class="chart">${chart.grid}${chart.axis}${rows}${last}</div>`;
+}
+
+const kinds = { done: "Done", decision: "Decision", finding: "Finding", problem: "Problem", direction: "Your direction" };
+const kindsPlural = { done: "Done", decision: "Decisions", finding: "Findings", problem: "Problems", direction: "Your directions" };
+
+function log() {
+	if (!data.log.length) return "";
+	const present = Object.keys(kinds).filter((kind) => data.log.some((entry) => entry.kind === kind));
+	const entries = data.log.filter((entry) => ui.kind === "all" || entry.kind === ui.kind).toReversed();
+	const isNew = (entry) => mark !== undefined && Date.parse(entry.at) > mark;
+	const count = ui.all ? entries.length : Math.max(8, Math.min(20, entries.filter(isNew).length));
+	let html = "", lastDay = "";
+	entries.slice(0, count).forEach((entry, index) => {
+		if (index > 0 && isNew(entries[index - 1]) && !isNew(entry)) html += `<div class="fresh">You last looked at ${past(mark)}</div>`;
+		const today = dateOf(entry.at, "long");
+		if (today !== lastDay) html += `<div class="day">${sameDay(entry.at, Date.now()) ? "Today" : today}</div>`;
+		lastDay = today;
+		html += `<div class="item"><time datetime="${entry.at}">${clockOf(entry.at)}</time><div><p><span class="kind ${entry.kind}">${kinds[entry.kind]}.</span> ${esc(entry.text)}</p>${entry.why ? `<p class="soft">${esc(entry.why)}</p>` : ""}${entry.job && jobOf(entry.job) ? `<button class="link small" data-k="log-${index}" data-go="${esc(entry.job)}">${esc(jobOf(entry.job).name)}</button>` : ""}</div></div>`;
+	});
+	const filters = present.length > 1 ? `<div class="pick" style="flex-wrap:wrap">${["all", ...present].map((kind) => `<button data-k="kind-${kind}" data-set="kind" data-value="${kind}" aria-pressed="${ui.kind === kind}">${kind === "all" ? "Everything" : kindsPlural[kind]}</button>`).join("")}</div>` : "";
+	return `<div class="head"><h2>What has happened</h2>${filters}</div><div class="log">${html}</div>${entries.length > count ? `<button class="link" style="margin-top:12px" data-k="more" data-more>Show ${entries.length - count} earlier</button>` : ""}`;
+}
+
+function about() {
+	const open = data.plan === "fixed" ? data.jobs.filter((job) => job.forecast) : [];
+	const rows = open.map((job) => `<tr><td>${esc(job.name)}</td><td>${job.status === "active" && data.state === "working" ? leftOf(job) : between(job.forecast.work)}</td><td class="soft">${job.forecast.basis === "judged" ? `Judged ${past(job.judgedAt)}` : `Usual size of ${data.measured} finished jobs`}</td></tr>`).join("");
+	const estimate = open.length ? `<p>The finish time runs the remaining jobs in order, with ${plural(data.parallel, "job")} at a time, which is how many have run at once so far. Time the thread spends stopped isn’t counted.</p><table><thead><tr><th>Job</th><th>Work left</th><th>Where that comes from</th></tr></thead><tbody>${rows}</tbody></table>` : "";
+	return `<details${ui.about ? " open" : ""}><summary>About this page</summary><p>${data.goal ? `The thread’s goal: ${esc(data.goal)}` : ""}</p>${estimate}<p class="soft">The thread’s state, its latest message and its pull requests refresh by themselves. An agent writes everything else and never messages the thread.${data.idle.length ? " Striped parts of the timeline are times the thread wasn’t running." : ""}</p></details>`;
+}
+
+function render() {
+	if (!data) { put("headline", "Reading the thread"); return; }
+	document.title = `${data.needsYou.some(({ blocking }) => blocking) || data.state === "needs-you" ? "Waiting for you: " : ""}${data.title}`;
+	put("state", stateLine());
+	put("headline", esc(data.headline || data.title));
+	put("summary", esc(data.summary || "The first update is being written. The thread’s state is already live."));
+	put("since", newSince());
+	put("latest", data.latest && data.state !== "unreachable" ? `The thread’s latest message, ${lasting(Date.now() - Date.parse(data.latest.at))} ago<q>${esc(data.latest.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`#]/g, ""))}</q>` : "");
+	put("trouble", !isLive && misses > 2 && location.protocol !== "file:" ? "The page’s server isn’t answering. Ask the thread that made this page to start it again." : esc(data.updates.problem ?? ""));
+	put("asks", asks());
+	put("now", nowList());
+	put("plan", plan());
+	put("log", log());
+	put("about", about());
+	drawLinks();
+}
+
+document.addEventListener("click", (event) => {
+	const button = event.target.closest("button");
+	if (!button) return;
+	const { group, job, go, set, value } = button.dataset;
+	if (group !== undefined) { ui.group = button.getAttribute("aria-expanded") === "true" ? "" : group; ui.job = undefined; }
+	else if (job !== undefined) ui.job = ui.job === job ? undefined : job;
+	else if (set !== undefined) { ui[set] = value; if (set === "kind") ui.all = false; }
+	else if (go !== undefined) { ui.job = go; ui.group = String(data.groups.some(({ id }) => id === jobOf(go).group) ? jobOf(go).group : null); }
+	else if ("more" in button.dataset) ui.all = true;
+	remember();
+	render();
+	if (go !== undefined) document.querySelector(".detail")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+document.addEventListener("toggle", (event) => { if (event.target.matches("details")) { ui.about = event.target.open; shown.about = undefined; remember(); } }, true);
+document.addEventListener("pointerover", (event) => {
+	const text = event.target.dataset?.tip;
+	$("tip").hidden = !text;
+	if (!text) return;
+	$("tip").innerHTML = text.split("\n").map((line) => `<p>${esc(line)}</p>`).join("");
+	const at = event.target.getBoundingClientRect(), tip = $("tip").getBoundingClientRect();
+	$("tip").style.left = `${Math.max(8, Math.min(innerWidth - tip.width - 8, at.left + at.width / 2 - tip.width / 2))}px`;
+	$("tip").style.top = `${at.top - tip.height - 6 < 8 ? at.bottom + 6 : at.top - tip.height - 6}px`;
+});
+addEventListener("scroll", () => { $("tip").hidden = true; }, { passive: true });
+
+async function poll() {
+	try {
+		const response = await fetch("data.json", { cache: "no-store" });
+		if (!response.ok) throw new Error(response.statusText);
+		data = await response.json();
+		isLive = true;
+		misses = 0;
+	} catch {
+		misses++;
+		if (misses > 2) isLive = false;
+	}
+	render();
+}
+new ResizeObserver(() => { shown.plan = undefined; render(); }).observe(document.querySelector("main"));
+document.fonts?.ready.then(drawLinks);
+render();
+look();
+if (location.protocol !== "file:") { poll(); setInterval(poll, 10_000); } else misses = 1;
+</script>
+</body>
+</html>
