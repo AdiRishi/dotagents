@@ -1,6 +1,5 @@
 // What the agent reads before it updates a page.
-import { readFileSync } from "node:fs";
-import { forecast, type Facts, type Story } from "./model.ts";
+import { type Facts, forecast, type PullRequest, type Story } from "./model.ts";
 
 export interface StampedMessage {
 	number: number;
@@ -29,9 +28,9 @@ const labels = { user: "USER", thread: "thread", subagent: "subagent report", au
 
 /** The three kinds of message in the order they matter, each with its share of the space. */
 const shares = [
-	{ includes: (message: StampedMessage) => message.from === "user", total: 26_000, longest: 1500 },
-	{ includes: (message: StampedMessage) => message.closing, total: 18_000, longest: 1500 },
-	{ includes: (message: StampedMessage) => message.from !== "user" && !message.closing, total: 8_000, longest: 350 },
+	{ includes: (message: StampedMessage) => message.from === "user", total: 6_000, longest: 1500 },
+	{ includes: (message: StampedMessage) => message.closing, total: 7_000, longest: 1500 },
+	{ includes: (message: StampedMessage) => message.from !== "user" && !message.closing, total: 2_500, longest: 350 },
 ];
 
 /** Shows as many messages as fit, newest first, and shortens them all when there are many. */
@@ -44,7 +43,7 @@ function showMessages(messages: StampedMessage[]): { text: string; hidden: numbe
 		return [...opening, ...own.filter((message) => !opening.includes(message)).slice(-Math.floor(total / length))].map((message) => {
 			const from = message.closing ? "THREAD, end of run" : labels[message.from];
 			const at = message.at === undefined ? "" : `, ${message.at.slice(0, 16)}Z`;
-			const body = cut(message.text, opening.includes(message) ? 6_000 : length);
+			const body = cut(message.text, opening.includes(message) ? 3_000 : length);
 			return { number: message.number, text: `[${message.number}, ${from}, run ${message.run}${at}]\n${body}` };
 		});
 	});
@@ -77,13 +76,14 @@ function currentPage(story: Story, facts: Facts, now: Date): string {
 				? "ongoing"
 				: job.left === undefined
 					? "NO TIME LEFT GIVEN"
+					: job.left === "unknown" ? "left unknown"
 					: `left ${job.left.hours.join(" to ")} h, judged ${ago(job.left.at, now)} ago${guess?.overdue ? ", OVERDUE" : ""}`;
 			const agents = Object.keys(job.agents).map((name) => `"${name}"`);
 			return `- ${label([id, job])} [${left}] ${job.now ?? ""}${agents.length > 0 ? ` Agents: ${agents.join(", ")}` : ""}`;
 		}),
 		"jobs not started:",
-		...of("todo").map((job) => `- ${label(job)}`),
-		`done: ${of("done").map(label).join("; ") || "none"}`,
+		fit(of("todo").map((job) => `- ${label(job)}`), 2_000, "They are on the page."),
+		`done: ${cut(of("done").map(label).toReversed().join("; "), 1_800) || "none"}`,
 		`parked: ${of("parked").map(label).join("; ") || "none"}`,
 		"needsYou:",
 		...Object.entries(story.needsYou).map(([id, ask]) => `- ${id}${ask.blocking ? " (blocking)" : ""}: ${ask.title}. ${ask.text}`),
@@ -96,9 +96,37 @@ function currentPage(story: Story, facts: Facts, now: Date): string {
 	return lines.join("\n");
 }
 
-const guide = () => readFileSync(new URL("../references/writing.md", import.meta.url), "utf8");
+/** The most a brief holds. Agent harnesses cut command output that is much longer, often without saying so. */
+export const longestBrief = 28_000;
 
-export function brief(options: { story: Story; facts: Facts; news: News; page: string; transcript: string; command: string; every: number; now: Date }): string {
+/** Shares the space for lists that can be any length, and says where the rest is. */
+function fit(lines: string[], total: number, rest: string): string {
+	const shown: string[] = [];
+	let size = 0;
+	for (const line of lines) {
+		size += line.length + 1;
+		if (size > total) break;
+		shown.push(line);
+	}
+	return shown.length === lines.length ? shown.join("\n") : `${shown.join("\n")}\n${lines.length - shown.length} more. ${rest}`;
+}
+
+export const describePullRequest = (pr: PullRequest) =>
+	`#${pr.number} ${pr.title ?? ""} (${pr.state}, opened ${pr.opened ?? "?"}${pr.merged === undefined ? "" : `, merged ${pr.merged}`})`;
+
+export function brief(options: {
+	story: Story;
+	facts: Facts;
+	news: News;
+	page: string;
+	/** Files that hold everything a brief has to leave out. */
+	transcript: string;
+	pullRequests: string;
+	guide: string;
+	command: string;
+	every: number;
+	now: Date;
+}): string {
 	const { story, facts, news, now } = options;
 	const isFirst = story.headline === "";
 	const messages = showMessages(news.messages);
@@ -107,14 +135,14 @@ export function brief(options: { story: Story; facts: Facts; news: News; page: s
 
 	const sections = [
 		`# Monitoring "${facts.title}"`,
-		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}") for ${ago(facts.since, now)}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nEvery message, with its number, is in ${options.transcript}`,
+		`Page: ${options.page}\nThread: ${facts.threadId}, started ${facts.createdAt}\nState: ${facts.state} (T3 status "${facts.status}")${facts.sinceIsKnown ? ` for ${ago(facts.since, now)}` : story.since === undefined ? ". It is not known since when, so set `since`" : ""}\nNow: ${now.toISOString()}\nRefreshes: at most every ${options.every} min\nTranscript, with every message in full: ${options.transcript}`,
 		isFirst ? "This page has no story yet. Write its first one." : `## What the page says now\n\n${currentPage(story, facts, now)}`,
-		`## New messages: ${news.messages.length}${messages.hidden > 0 ? `. ${messages.hidden} are left out here, so search the transcript for what you still need` : ""}\n\n${messages.text}`,
-		news.pullRequests.length > 0 && `## Pull requests that changed\n\n${news.pullRequests.join("\n")}`,
-		unsorted.length > 0 && `## Pull requests that belong to no job yet\n\n${unsorted.map(([, pr]) => `#${pr.number} ${pr.title ?? ""} (${pr.state}, opened ${pr.opened ?? "?"}${pr.merged === undefined ? "" : `, merged ${pr.merged}`})`).join("\n")}`,
-		...news.files.map(({ path, added }) => `## New lines in ${path}\n\n${cut(added.join("\n"), 9_000)}`),
+		`## New messages: ${news.messages.length}${messages.hidden > 0 ? `. ${messages.hidden} are left out and long ones are cut, so search the transcript for what you still need` : ""}\n\n${messages.text}`,
+		news.pullRequests.length > 0 && `## Pull requests that changed\n\n${fit(news.pullRequests, 2_000, `See ${options.pullRequests}`)}`,
+		unsorted.length > 0 && `## Pull requests that belong to no job yet\n\n${fit(unsorted.map(([, pr]) => describePullRequest(pr)).toReversed(), 2_500, `See ${options.pullRequests}`)}`,
+		...news.files.map(({ path, added }) => `## New lines in ${path}\n\n${fit(added.map((line) => cut(line, 400)), 4_000 / news.files.length, "Read the file for the rest.")}`),
 		news.problems.length > 0 && `## Problems\n\n${news.problems.join("\n")}`,
-		`${guide()}\nSend the update with:\n\n\`\`\`sh\n${options.command} <<'JSON'\n{ ... }\nJSON\n\`\`\``,
+		`## Next\n\nThe format and the writing rules are in ${options.guide}. Read it unless it is already in your context. Then send what changed, or {} when nothing on the page would change:\n\n${options.command} <<'JSON'\n{ ... }\nJSON`,
 	];
-	return `${sections.filter((section) => section !== false).join("\n\n")}\n`;
+	return sections.filter((section) => section !== false).join("\n\n");
 }

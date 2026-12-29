@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Usage:
-//   node monitor.ts start <thread id> [--every <minutes>]   begin or resume, and print everything so far
-//   node monitor.ts pull <monitor>                          print what is new since the last update
-//   node monitor.ts update <monitor> < update.json          change the page, and mark the last pull as covered
-//   node monitor.ts stop <monitor>                          stop the updates, and keep the page
-//   node monitor.ts list
-//
-// A monitor's id is printed by start. Needs Node 22.18 or later and the t3 CLI. Uses gh when the thread has
-// pull requests on GitHub.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, openSync } from "node:fs";
 import { text } from "node:stream/consumers";
@@ -15,6 +6,31 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { home, port, version } from "./server.ts";
+
+const help = `Usage: node scripts/monitor.ts <command>
+
+Follows a T3 Code thread on a live local web page.
+
+Commands:
+  start <thread id> [--every <minutes>]  Begin or resume a monitor, and print a digest of the thread.
+                                         Refreshes come at most every 10 minutes unless you set --every.
+  pull <monitor>                         Print what is new since the last update.
+  update <monitor> < update.json         Change the page, and mark the last pull as covered.
+                                         The format is in references/writing.md.
+  stop <monitor>                         Stop the updates, and keep the page.
+  list                                   Print every monitor as JSON.
+
+A monitor is the 8-character id that start prints and list shows. Starting twice is safe.
+
+Environment:
+  MONITOR_THREAD_PORT  Port of the page server (default 4747)
+  MONITOR_THREAD_HOME  Where monitors are stored (default ~/.local/state/monitor-thread)
+
+Exit codes: 0 done, 1 the command failed and changed nothing, 2 wrong arguments
+
+Examples:
+  node scripts/monitor.ts start 1d643f5f-18dc-4515-a01b-f47cb9986fe9 --every 5
+  echo '{"headline": "Refunds work"}' | node scripts/monitor.ts update 1d643f5f`;
 
 const origin = `http://localhost:${port}`;
 
@@ -77,25 +93,48 @@ async function ensureServer() {
 	throw new Error(`The page server did not start. See ${home}/server.log`);
 }
 
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { every: { type: "string" } } });
-const [command, id] = positionals;
+class UsageError extends Error {}
+
+function readArguments() {
+	const { positionals, values } = parseArgs({
+		allowPositionals: true,
+		options: { every: { type: "string" }, help: { type: "boolean", short: "h" } },
+	});
+	const [command, id] = positionals;
+	if (values.help) return { command: "help" } as const;
+	if (command === "list") return { command } as const;
+	if (command !== "start" && command !== "pull" && command !== "update" && command !== "stop")
+		throw new UsageError(`${command === undefined ? "A command is required" : `"${command}" is not a command`}. Use start, pull, update, stop or list.`);
+	if (id === undefined) throw new UsageError(`${command} needs ${command === "start" ? "a thread id" : "a monitor id. Run list to see them"}.`);
+	const every = values.every === undefined ? undefined : Number(values.every);
+	if (every !== undefined && !(every >= 1)) throw new UsageError(`--every must be a number of minutes, 1 or more. Received "${values.every}".`);
+	return { command, id, every } as const;
+}
+
+async function readUpdate(): Promise<unknown> {
+	const input = process.stdin.isTTY ? "" : await text(process.stdin);
+	try {
+		return JSON.parse(input);
+	} catch (error) {
+		throw new UsageError(`update reads JSON from standard input. ${input.trim() === "" ? "Nothing arrived" : error instanceof Error ? error.message : error}.`);
+	}
+}
+
+async function run(): Promise<string> {
+	const request = readArguments();
+	if (request.command === "help") return help;
+	const update = request.command === "update" ? await readUpdate() : undefined;
+	await ensureServer();
+	if (request.command === "list") return call("/list");
+	if (request.command === "start")
+		return call("/start", { threadId: request.id, reportTo: process.env.T3CODE_THREAD_ID, every: request.every });
+	return call(`/${request.id}/${request.command}`, update);
+}
 
 try {
-	if (command === "list") {
-		await ensureServer();
-		console.log(await call("/list"));
-	} else if (id === undefined || !["start", "pull", "update", "stop"].includes(command ?? "")) {
-		console.error("Usage: node monitor.ts start <thread id> [--every <minutes>] | pull | update | stop <monitor> | list");
-		process.exitCode = 2;
-	} else {
-		await ensureServer();
-		if (command === "start") {
-			const every = values.every === undefined ? undefined : Number(values.every);
-			console.log(await call("/start", { threadId: id, reportTo: process.env.T3CODE_THREAD_ID, every }));
-		} else if (command === "update") console.log(await call(`/${id}/update`, JSON.parse(await text(process.stdin))));
-		else console.log(await call(`/${id}/${command}`));
-	}
+	console.log(await run());
 } catch (error) {
-	console.error(error instanceof Error ? error.message : error);
-	process.exitCode = 1;
+	const isUsage = error instanceof UsageError || (error instanceof TypeError && "code" in error);
+	console.error(`Error: ${error instanceof Error ? error.message : error}${isUsage ? "\nRun node scripts/monitor.ts --help for usage." : ""}`);
+	process.exitCode = isUsage ? 2 : 1;
 }

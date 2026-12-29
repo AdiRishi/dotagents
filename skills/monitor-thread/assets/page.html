@@ -177,6 +177,10 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const round = (value, step) => Math.round(value / step) * step;
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
+let isLive = false, wasLive = false, misses = 0;
+/** Now, or the moment the data is from when no server is answering. A saved copy stays as it was. */
+const clock = () => (!isLive && misses > 0 ? Date.parse(data.asOf) : Date.now());
+
 // Times, in the reader's own zone and format.
 const clockOf = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const dateOf = (t, weekday = "short") => new Date(t).toLocaleDateString([], { weekday, day: "numeric", month: "short" });
@@ -201,13 +205,13 @@ const between = ({ lo, hi }) => {
 	return a === b ? (a === "a few minutes" ? a : `about ${a}`) : unit === other && a !== "a few minutes" ? `${x} to ${y} ${unit}` : `${a} to ${b}`;
 };
 const when = (t) => {
-	const ahead = t - Date.now();
+	const ahead = t - clock();
 	if (ahead > 40 * hour) return dateOf(t, "long");
 	const at = round(t, ahead < hour / 2 ? minute : ahead < 2 * hour ? 5 * minute : 30 * minute);
-	const dayName = sameDay(at, Date.now()) ? "" : sameDay(at, Date.now() + day) ? " tomorrow" : ` ${new Date(at).toLocaleDateString([], { weekday: "long" })}`;
+	const dayName = sameDay(at, clock()) ? "" : sameDay(at, clock() + day) ? " tomorrow" : ` ${new Date(at).toLocaleDateString([], { weekday: "long" })}`;
 	return `${clockOf(at)}${dayName}`;
 };
-const past = (t) => (sameDay(t, Date.now()) ? clockOf(t) : `${clockOf(t)} on ${dateOf(t)}`);
+const past = (t) => (sameDay(t, clock()) ? clockOf(t) : `${clockOf(t)} on ${dateOf(t)}`);
 
 const icons = {
 	done: '<circle cx="8" cy="8" r="8" fill="currentColor"/><path d="m4.8 8.2 2.2 2.2 4.2-4.6" fill="none" stroke="var(--bg)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -234,7 +238,6 @@ function look() {
 }
 for (const event of ["pointermove", "pointerdown", "wheel", "scroll", "keydown", "touchmove"]) addEventListener(event, look, { passive: true });
 
-let isLive = false, misses = 0;
 const shown = {};
 /** Replaces a part of the page only when it changed, so reading and focus are left alone. */
 function put(id, html) {
@@ -252,7 +255,7 @@ const counted = () => data.jobs.filter((job) => job.status !== "parked");
 const isFinished = () => data.state === "stopped" && data.plan === "fixed" && counted().length > 0 && counted().every(isOver);
 
 function stateLine() {
-	const lasted = lasting(Date.now() - Date.parse(data.since));
+	const lasted = data.since ? ` for ${lasting(clock() - Date.parse(data.since))}` : "";
 	const isAsking = data.state === "needs-you" || (data.state === "stopped" && data.needsYou.some(({ blocking }) => blocking));
 	const [dot, name] =
 		data.state === "unreachable" ? ["lost", "T3 Code isn’t answering"]
@@ -261,9 +264,9 @@ function stateLine() {
 		: isFinished() ? ["finished", "Finished"]
 		: ["", data.status === "failed" ? "Stopped after an error" : data.status === "interrupted" ? "Interrupted" : "Stopped"];
 	const updates = !data.updates.on && data.updates.stoppedAt ? `Updates stopped ${past(data.updates.stoppedAt)}`
-		: !isLive && misses > 0 ? `Saved copy from ${past(data.updates.at ?? data.since)}`
-		: data.updates.at ? `Story updated ${lasting(Date.now() - Date.parse(data.updates.at))} ago` : "";
-	return `<span class="dot ${dot}"></span><span><b>${name}</b>${data.state === "unreachable" ? "" : ` for ${lasted}`}</span><a href="${esc(data.link)}" target="_blank" rel="noopener">${esc(data.title)}</a><span class="end">${updates}</span>`;
+		: !isLive && misses > 0 ? `As it was at ${clockOf(data.asOf)} on ${dateOf(data.asOf)}`
+		: data.updates.at ? `Story updated ${lasting(clock() - Date.parse(data.updates.at))} ago` : "";
+	return `<span class="dot ${dot}"></span><span><b>${name}</b>${data.state === "unreachable" ? "" : lasted}</span><a href="${esc(data.link)}" target="_blank" rel="noopener">${esc(data.title)}</a><span class="end">${updates}</span>`;
 }
 
 function newSince() {
@@ -281,7 +284,7 @@ const leftOf = (job) => {
 	if (job.ongoing) return "runs throughout";
 	if (!job.forecast) return "";
 	if (job.forecast.overdue) return "taking longer than expected";
-	const left = (t) => Math.max(0, t - Date.now()) / hour;
+	const left = (t) => Math.max(0, t - clock()) / hour;
 	return `${between({ lo: left(job.forecast.finish.lo), hi: left(job.forecast.finish.hi) })} left`;
 };
 
@@ -307,7 +310,7 @@ function nowList() {
 
 function planHead() {
 	const done = counted().filter(isOver).length, active = data.jobs.filter((job) => job.status === "active").length;
-	const title = data.plan === "fixed" ? `${done} of ${plural(counted().length, "job")} done` : `${plural(done, "job")} done, ${active} under way`;
+	const title = data.plan === "fixed" ? `${done} of ${plural(counted().length, "job")} done` : `${plural(done, "job")} done${active ? `, ${active} under way` : ""}`;
 	let text = "";
 	if (data.plan === "open") text = "The thread hasn’t settled on a full list of work, so there is no finish time.";
 	else if (data.finish) {
@@ -316,13 +319,13 @@ function planHead() {
 		const range = when(lo) === when(hi) ? "" : ` It could be anywhere from ${when(lo)} to ${when(hi)}.`;
 		text = data.state === "working"
 			? `Should finish around <b>${when(mid)}</b>.${range}${move}`
-			: `${capital(between({ lo: (lo - Date.now()) / hour, hi: (hi - Date.now()) / hour }))} of work is left once the thread starts again.`;
+			: `${capital(between({ lo: (lo - clock()) / hour, hi: (hi - clock()) / hour }))} of work is left once the thread starts again.`;
 	} else if (counted().some((job) => !isOver(job))) text = "There is no finish time yet, because some of the work can’t be sized.";
 	return [title, text];
 }
 
 function domain() {
-	const now = round(Date.now(), minute);
+	const now = round(clock(), minute);
 	const times = [...data.jobs.map((job) => job.start), ...data.landed.map((item) => item.opened ?? item.at)].filter(Boolean).map(Date.parse);
 	const first = Math.min(now - 5 * minute, ...(times.length ? times : [Date.parse(data.createdAt)]));
 	const canZoom = now - first > 36 * hour;
@@ -427,7 +430,7 @@ function flow(jobs) {
 	const { layers: found, loose } = layers(jobs);
 	const node = (job) => `<button class="node" data-k="node-${esc(job.id)}" data-node="${esc(job.id)}" data-job="${esc(job.id)}" aria-expanded="${ui.job === job.id}">${icon(job.status)}<span>${esc(job.name)}</span></button>`;
 	const isWide = $("plan").clientWidth >= found.length * 165;
-	return `${found.length ? `<div class="flow${isWide ? " wide" : ""}"><svg aria-hidden="true"></svg>${found.map((layer) => `<div class="layer">${layer.map(node).join("")}</div>`).join("")}</div>` : ""}${loose.length ? `<div class="why" style="padding-left:0">${found.length ? "These don’t depend on each other or on the jobs above." : "These don’t depend on each other."}</div><div class="layer" style="margin-bottom:20px">${loose.map(node).join("")}</div>` : ""}`;
+	return `${found.length ? `<div class="flow${isWide ? " wide" : ""}"><svg aria-hidden="true"></svg>${found.map((layer) => `<div class="layer">${layer.map(node).join("")}</div>`).join("")}</div>` : ""}${loose.length ? `<div class="why" style="padding-left:0">${found.length ? "These have no stated order." : "No order is stated for these."}</div><div class="layer" style="margin-bottom:20px">${loose.map(node).join("")}</div>` : ""}`;
 }
 
 /** Connects the nodes where the layout put them, leaving out links that a longer chain already implies. */
@@ -499,7 +502,7 @@ function log() {
 	entries.slice(0, count).forEach((entry, index) => {
 		if (index > 0 && isNew(entries[index - 1]) && !isNew(entry)) html += `<div class="fresh">You last looked at ${past(mark)}</div>`;
 		const today = dateOf(entry.at, "long");
-		if (today !== lastDay) html += `<div class="day">${sameDay(entry.at, Date.now()) ? "Today" : today}</div>`;
+		if (today !== lastDay) html += `<div class="day">${sameDay(entry.at, clock()) ? "Today" : today}</div>`;
 		lastDay = today;
 		html += `<div class="item"><time datetime="${entry.at}">${clockOf(entry.at)}</time><div><p><span class="kind ${entry.kind}">${kinds[entry.kind]}.</span> ${esc(entry.text)}</p>${entry.why ? `<p class="soft">${esc(entry.why)}</p>` : ""}${entry.job && jobOf(entry.job) ? `<button class="link small" data-k="log-${index}" data-go="${esc(entry.job)}">${esc(jobOf(entry.job).name)}</button>` : ""}</div></div>`;
 	});
@@ -521,8 +524,8 @@ function render() {
 	put("headline", esc(data.headline || data.title));
 	put("summary", esc(data.summary || "The first update is being written. The thread’s state is already live."));
 	put("since", newSince());
-	put("latest", data.latest && data.state !== "unreachable" ? `The thread’s latest message, ${lasting(Date.now() - Date.parse(data.latest.at))} ago<q>${esc(data.latest.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`#]/g, ""))}</q>` : "");
-	put("trouble", !isLive && misses > 2 && location.protocol !== "file:" ? "The page’s server isn’t answering. Ask the thread that made this page to start it again." : esc(data.updates.problem ?? ""));
+	put("latest", data.latest && data.state !== "unreachable" ? `The thread’s latest message${data.latest.at ? `, ${lasting(clock() - Date.parse(data.latest.at))} ago` : ""}<q>${esc(data.latest.text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^\s*(#+|[-*]|\d+\.)\s+/gm, "").replace(/\*\*|`/g, "").replace(/([^.!?:;,\n])\n+/g, "$1. "))}</q>` : "");
+	put("trouble", wasLive && !isLive ? "The page’s server isn’t answering. Ask the thread that made this page to start it again." : esc(data.updates.problem ?? ""));
 	put("asks", asks());
 	put("now", nowList());
 	put("plan", plan());
@@ -561,7 +564,7 @@ async function poll() {
 		const response = await fetch("data.json", { cache: "no-store" });
 		if (!response.ok) throw new Error(response.statusText);
 		data = await response.json();
-		isLive = true;
+		isLive = wasLive = true;
 		misses = 0;
 	} catch {
 		misses++;
@@ -571,9 +574,10 @@ async function poll() {
 }
 new ResizeObserver(() => { shown.plan = undefined; render(); }).observe(document.querySelector("main"));
 document.fonts?.ready.then(drawLinks);
+if (location.protocol === "file:") misses = 1;
+else { poll(); setInterval(poll, 10_000); }
 render();
 look();
-if (location.protocol !== "file:") { poll(); setInterval(poll, 10_000); } else misses = 1;
 </script>
 </body>
 </html>

@@ -15,8 +15,8 @@ export interface Job {
 	needs: string[];
 	started?: string;
 	finished?: string;
-	/** Hours of work left, and when that was judged. */
-	left?: { hours: Range; at: string };
+	/** Hours of work left, and when that was judged. Unknown work is never given the usual size. */
+	left?: { hours: Range; at: string } | "unknown";
 	/** Runs alongside everything else, so it has no finish of its own. */
 	ongoing?: boolean;
 	now?: string;
@@ -54,6 +54,8 @@ export interface Story {
 	watch: string[];
 	notes: string[];
 	pauses: [from: string, to: string][];
+	/** When the thread entered the state it was first seen in, which the server cannot know. */
+	since?: string;
 	/** Each finish time the page has shown, so it can say when the finish moves. */
 	forecasts: { at: string; finish: string }[];
 }
@@ -80,10 +82,13 @@ export interface Facts {
 	state: ThreadState;
 	status: string;
 	since: string;
+	/** False until the server has seen the state change, because T3 Code does not say when a run ended. */
+	sinceIsKnown: boolean;
 	stops: { from: string; to?: string }[];
 	prs: Record<string, PullRequest>;
 	commits: { sha: string; at: string; subject: string }[];
-	latest?: { text: string; at: string };
+	/** Without a time when it was written before monitoring began. */
+	latest?: { text: string; at?: string };
 }
 
 export const emptyStory: Story = {
@@ -141,8 +146,10 @@ const hours: Read<Range> = (value, path, problems) => {
 	const [low, high] = Array.isArray(value) ? value : [];
 	return typeof low === "number" && typeof high === "number" && low >= 0 && high > 0 && high >= low
 		? [low, high]
-		: fail(problems, `${path} must be [low, high] in hours`);
+		: fail(problems, `${path} must be [low, high] in hours, or "unknown"`);
 };
+
+const left: Read<Range | "unknown"> = (value, path, problems) => (value === "unknown" ? value : hours(value, path, problems));
 
 const reference: Read<string> = (value, path, problems) =>
 	typeof value === "number" || (typeof value === "string" && /^([\w.-]+\/[\w.-]+#)?\d+$/.test(value))
@@ -159,7 +166,10 @@ const list =
 	<T>(read: Read<T>): Read<T[]> =>
 	(value, path, problems) =>
 		Array.isArray(value)
-			? value.flatMap((item, index) => read(item, `${path}[${index}]`, problems) ?? [])
+			? value.flatMap((item, index) => {
+					const result = read(item, `${path}[${index}]`, problems);
+					return result === undefined ? [] : [result];
+				})
 			: fail(problems, `${path} must be a list`);
 
 /** A map from id to value, where null removes the id. */
@@ -214,7 +224,7 @@ const readUpdate = patch({
 			needs: list(id),
 			started: time,
 			finished: time,
-			left: hours,
+			left,
 			ongoing: flag,
 			now: text(280),
 			note: text(280),
@@ -235,6 +245,7 @@ const readUpdate = patch({
 	watch: list(text(1000)),
 	notes: list(text(400)),
 	pauses: list(list(time)),
+	since: time,
 });
 
 /** Sets each field in a change, and removes the fields it sets to null. */
@@ -289,7 +300,8 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		job.agents = mergeMap(job.agents, agents);
 		const added = (prs ?? []).map((ref) => pullRequestKey(ref, facts, problems, `jobs.${id}.prs`));
 		job.prs = [...new Set([...(prs === null ? [] : job.prs), ...added])];
-		if (left) job.left = { hours: left, at };
+		if (left === "unknown") job.left = left;
+		else if (left) job.left = { hours: left, at };
 		if (!job.name || !job.what || !job.status) problems.push(`jobs.${id} needs a name, what it delivers and a status`);
 
 		// Times already on record win, so repeating a status never moves them.
@@ -343,6 +355,8 @@ export function applyUpdate(story: Story, input: unknown, facts: Facts, now: Dat
 		pauses: pauses ?? story.pauses,
 		forecasts: story.forecasts,
 	};
+	const since = update.since ?? story.since;
+	if (since !== undefined) next.since = since;
 	checkReferences(next, problems);
 	if (problems.length > 0) throw new UpdateError(problems.join("\n"));
 
@@ -443,8 +457,8 @@ function workingHours(from: number, to: number, pauses: [number, number][]): num
 export function idleTimes(story: Story, facts: Facts, now: Date): [number, number][] {
 	const all = [
 		...story.pauses.map(([from, to]): [number, number] => [Date.parse(from), Date.parse(to)]),
-		...facts.stops.map(({ from, to }): [number, number] => [
-			Date.parse(from),
+		...facts.stops.map(({ from, to }, index): [number, number] => [
+			Date.parse(index === 0 && !facts.sinceIsKnown ? (story.since ?? from) : from),
 			to === undefined ? now.getTime() : Date.parse(to),
 		]),
 	].toSorted((a, b) => a[0] - b[0]);
@@ -497,7 +511,7 @@ export function forecast(story: Story, facts: Facts, now: Date): Forecast {
 
 	for (const [id, job] of open) {
 		if (job.status === "active") {
-			if (job.left === undefined) {
+			if (job.left === undefined || job.left === "unknown") {
 				unknown.push(id);
 				continue;
 			}
@@ -519,7 +533,7 @@ export function forecast(story: Story, facts: Facts, now: Date): Forecast {
 				overdue: from + work.hi * hour < t0,
 			});
 		} else {
-			const size = job.left?.hours ?? typical;
+			const size = job.left === "unknown" ? undefined : (job.left?.hours ?? typical);
 			if (size === undefined) unknown.push(id);
 			else waiting.push({ id, needs: job.needs, work: spread(size), basis: job.left ? "judged" : "typical" });
 		}
@@ -647,7 +661,7 @@ export function view(story: Story, facts: Facts, updates: Updates, now: Date) {
 					? workingHours(Date.parse(started), Date.parse(finished), idleTimes(story, facts, now))
 					: undefined,
 			forecast: estimate.jobs[id],
-			judgedAt: left?.at,
+			judgedAt: left === undefined || left === "unknown" ? undefined : left.at,
 			needs,
 			next: entries.filter(([, other]) => other.needs.includes(id)).map(([other]) => other),
 			agents: Object.entries(agents).map(([name, doing]) => ({ name, doing })),
@@ -657,12 +671,13 @@ export function view(story: Story, facts: Facts, updates: Updates, now: Date) {
 
 	const pullRequests = Object.entries(facts.prs);
 	return {
+		asOf: now.toISOString(),
 		title: facts.title,
 		link: facts.link,
 		createdAt: facts.createdAt,
 		state: facts.state,
 		status: facts.status,
-		since: facts.since,
+		since: facts.sinceIsKnown ? facts.since : story.since,
 		latest: facts.latest,
 		goal: story.goal,
 		headline: story.headline,

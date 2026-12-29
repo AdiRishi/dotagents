@@ -4,7 +4,7 @@ import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
 	applyUpdate,
@@ -28,6 +28,7 @@ const facts: Facts = {
 	state: "working",
 	status: "running",
 	since: at("06:00"),
+	sinceIsKnown: true,
 	stops: [],
 	prs: {
 		"acme/shop#12": { repo: "acme/shop", number: 12, url: "https://example.com/12", state: "open" },
@@ -96,9 +97,13 @@ test("jobs that ran side by side so far are expected to keep doing so", () => {
 });
 
 test("time the thread spent stopped pushes the finish back and is not counted as work", () => {
-	const story = tell({ plan: "fixed", jobs: { a: job({ status: "active", left: [1, 4] }) } }, emptyStory, new Date(at("09:00")));
-	const stopped = { ...facts, stops: [{ from: at("09:30"), to: at("11:30") }] };
-	assert.equal(hoursFromNow(forecast(story, stopped, now).finish?.mid), 1);
+	const update = { plan: "fixed", jobs: { a: job({ status: "active", left: [1, 4] }) } };
+	const judged = new Date(at("09:00"));
+	const seen = { ...facts, stops: [{ from: at("09:30"), to: at("11:30") }] };
+	assert.equal(hoursFromNow(forecast(tell(update, emptyStory, judged), seen, now).finish?.mid), 1);
+
+	const told = tell({ ...update, pauses: [[at("09:30"), at("11:30")]] }, emptyStory, judged);
+	assert.equal(hoursFromNow(forecast(told, facts, now).finish?.mid), 1);
 });
 
 test("no finish time is claimed for an open plan or for work of unknown size", () => {
@@ -106,6 +111,10 @@ test("no finish time is claimed for an open plan or for work of unknown size", (
 	const unsized = forecast(tell({ plan: "fixed", jobs: { a: job({}), b: job({ needs: ["a"], left: [1, 2] }) } }), facts, now);
 	assert.equal(unsized.finish, undefined);
 	assert.deepEqual(unsized.unknown.toSorted(), ["a", "b"]);
+
+	const done = job({ status: "done", started: at("08:00"), finished: at("09:00") });
+	const open = tell({ plan: "fixed", jobs: { a: done, b: done, c: done, d: job({ left: "unknown" }) } });
+	assert.deepEqual(forecast(open, facts, now).unknown, ["d"]);
 });
 
 const minute = 60_000;
@@ -157,7 +166,8 @@ async function freePort(): Promise<number> {
 	return address.port;
 }
 
-test("start, pull, update and stop keep one page in step with a thread", async (t) => {
+/** Runs the real commands and server against a stand-in for the t3 CLI. */
+async function bench(t: TestContext) {
 	const root = await mkdtemp(join(tmpdir(), "monitor-thread-"));
 	const port = await freePort();
 	const origin = `http://127.0.0.1:${port}`;
@@ -202,7 +212,11 @@ test("start, pull, update and stop keep one page in step with a thread", async (
 			child.stdin?.end(input);
 		});
 	const page = async () => (await fetch(`${origin}/abcdef12/data.json`)).json();
+	return { root, says, setMessages, monitor, page };
+}
 
+test("start, pull, update and stop keep one page in step with a thread", async (t) => {
+	const { root, says, setMessages, monitor, page } = await bench(t);
 	const opening = [says("Rewrite the checkout", 1, "user"), says("The cart is rebuilt", 1)];
 	await setMessages(opening);
 	const started = await monitor(["start", "abcdef12-0000"]);
@@ -229,4 +243,33 @@ test("start, pull, update and stop keep one page in step with a thread", async (
 	await monitor(["stop", "abcdef12"]);
 	assert.equal((await page()).updates.on, false);
 	assert.match(await readFile(join(root, "home/abcdef12/transcript.md"), "utf8"), /Refunds work/);
+});
+
+test("the digest of a huge thread fits in what an agent harness will show", async (t) => {
+	const { says, setMessages, monitor } = await bench(t);
+	const long = "A detail that matters. ".repeat(200);
+	const runs = Array.from({ length: 300 }, (_, run) => [says(`Request ${run}. ${long}`, run, "user"), says(long, run), says(`Result ${run}. ${long}`, run)]);
+	await setMessages(runs.flat());
+
+	const { output } = await monitor(["start", "abcdef12-0000"]);
+	assert.ok(output.length < 30_000, `${output.length} characters`);
+	assert.match(output, /Request 0\./);
+	assert.match(output, /Result 299\./);
+});
+
+test("wrong arguments say what was expected and exit with 2", async (t) => {
+	const { monitor } = await bench(t);
+	const help = await monitor(["--help"]);
+	assert.equal(help.code, 0);
+	assert.match(help.output, /start <thread id>/);
+
+	for (const [args, expected] of [
+		[["begin"], /"begin" is not a command/],
+		[["start", "abcdef12-0000", "--every", "soon"], /--every must be a number of minutes.*soon/],
+		[["update", "abcdef12"], /update reads JSON from standard input/],
+	] as const) {
+		const { code, output } = await monitor([...args]);
+		assert.equal(code, 2);
+		assert.match(output, expected);
+	}
 });

@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
-import { brief, type News, type StampedMessage } from "./brief.ts";
+import { brief, describePullRequest, type News, type StampedMessage } from "./brief.ts";
 import {
 	applyUpdate,
 	emptyStory,
@@ -124,7 +124,15 @@ class Monitor {
 	}
 
 	get summary() {
-		return `${this.id}  ${this.#config.on ? `every ${this.#config.every} min` : "stopped"}  http://localhost:${port}/${this.id}/  ${this.#facts?.title ?? this.#config.threadId}`;
+		return {
+			monitor: this.id,
+			title: this.title,
+			threadId: this.#config.threadId,
+			state: this.#facts?.state,
+			updates: this.#config.on,
+			everyMinutes: this.#config.every,
+			page: `http://localhost:${port}/${this.id}/`,
+		};
 	}
 
 	get title() {
@@ -202,10 +210,13 @@ class Monitor {
 			state,
 			status: thread.status,
 			since: before === undefined ? thread.updatedAt : recorded === state ? before.since : now,
+			sinceIsKnown: before !== undefined && (before.sinceIsKnown || recorded !== state),
 			stops,
 			prs,
 			commits: Object.keys(prs).length === 0 ? await readCommits(thread) : [],
-			...(latest === undefined ? {} : { latest: { text: latest.text.slice(0, 600), at: latest.at ?? thread.updatedAt } }),
+			...(latest === undefined
+				? {}
+				: { latest: { text: latest.text.slice(0, 600), ...(latest.at === undefined ? {} : { at: latest.at }) } }),
 		};
 		save(this.#path("facts.json"), this.#facts);
 	}
@@ -295,7 +306,7 @@ class Monitor {
 		const script = asset("scripts/monitor.ts");
 		await sendMessage(
 			reportTo,
-			`${refreshPrefix} "${facts.title}". Run \`node ${script} pull ${this.id}\` and do what it prints. This message is automatic. The page's server sends one when the thread has news.`,
+			`${refreshPrefix} "${facts.title}". Run \`node ${script} pull ${this.id}\` and follow "Refresh" in ${asset("SKILL.md")}. This message is automatic. The page's server sends one when the thread has news.`,
 			!userSpoke,
 		);
 		const isUnanswered = sentAt !== undefined && Date.parse(sentAt) > Date.parse(updatedAt ?? startedAt);
@@ -345,6 +356,7 @@ class Monitor {
 				({ number, from, run, at, text }) => `### ${number}, ${from}, run ${run}${at === undefined ? "" : `, ${at}`}\n\n${text}\n`,
 			);
 			save(this.#path("transcript.md"), transcript.join("\n"));
+			save(this.#path("pull-requests.md"), Object.values(facts.prs).map(describePullRequest).join("\n"));
 
 			const files = this.#story.watch.flatMap(notesIn);
 			const contents = Object.fromEntries(files.map((path) => [path, readFileSync(path, "utf8").split("\n")]));
@@ -378,6 +390,8 @@ class Monitor {
 				news,
 				page: `http://localhost:${port}/${this.id}/`,
 				transcript: this.#path("transcript.md"),
+				pullRequests: this.#path("pull-requests.md"),
+				guide: asset("references/writing.md"),
 				command: `node ${asset("scripts/monitor.ts")} update ${this.id}`,
 				every: this.#config.every,
 				now: new Date(),
@@ -476,7 +490,7 @@ function serve() {
 			return "bye";
 		}
 		if (id === "start") return start(body);
-		if (id === "list") return [...monitors.values()].map(({ summary }) => summary).join("\n") || "No monitors.";
+		if (id === "list") return JSON.stringify([...monitors.values()].map(({ summary }) => summary), null, 2);
 		const monitor = monitors.get(id);
 		if (monitor === undefined) throw new UpdateError(`There is no monitor ${id}. Run list to see them.`);
 		if (action === "pull") return monitor.pull();
