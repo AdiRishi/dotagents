@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Usage: node build.ts <body.html> --title <text> --out <dir>
-//
-// Checks a self-contained PR artifact and captures the first view and optional evidence.
-// Needs Node 22.18 or later and agent-browser.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,13 +7,37 @@ import { parseArgs } from "node:util";
 
 const maxBytes = 3_500_000;
 
-const { values, positionals } = parseArgs({
-	allowPositionals: true,
-	options: { title: { type: "string" }, out: { type: "string" } },
-});
+const help = `Usage: node scripts/build.ts <body.html> --title <text> --out <dir>
+
+Wrap an HTML fragment in a page for GitHub PR artifacts. Requires agent-browser.
+  --title   Document title
+  --out     Output directory for page.html and screenshots. Replaces prior build output.
+  --help    Show this help
+
+Inspect light-1.png and phone-1.png first. Expanded images show optional evidence.
+Exit codes: 0 passed, 1 build or page error, 2 invalid arguments.`;
+
+function parseOptions() {
+	try {
+		return parseArgs({
+			allowPositionals: true,
+			options: { title: { type: "string" }, out: { type: "string" }, help: { type: "boolean" } },
+		});
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : error);
+		console.error(help);
+		process.exit(2);
+	}
+}
+
+const { values, positionals } = parseOptions();
+if (values.help) {
+	console.log(help);
+	process.exit(0);
+}
 const [source] = positionals;
-if (source === undefined || values.title === undefined || values.out === undefined) {
-	console.error("Usage: node build.ts <body.html> --title <text> --out <dir>");
+if (!source || positionals.length !== 1 || !values.title || !values.out) {
+	console.error(help);
 	process.exit(2);
 }
 
@@ -105,7 +125,9 @@ const inspect = (): ReadonlyArray<string> => {
 		found.push(`The page scrolls sideways at ${window.innerWidth}px.`);
 	}
 	for (const element of document.querySelectorAll("main, main *")) {
-		if (element.clientWidth && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflowX !== "visible") {
+		if (element.clientWidth <= 1 || element.scrollWidth <= element.clientWidth + 1) continue;
+		const overflow = getComputedStyle(element).overflowX;
+		if (overflow === "auto" || overflow === "scroll" || (overflow !== "visible" && element.textContent?.trim())) {
 			found.push(`<${element.localName}> ${label(element)} hides content at ${window.innerWidth}px. Wrap or shorten it.`);
 		}
 	}

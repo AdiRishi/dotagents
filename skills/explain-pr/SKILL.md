@@ -1,6 +1,7 @@
 ---
 name: explain-pr
-description: Use after opening a PR with several connected ideas, when asked to explain a PR visually, or when updating its walkthrough after review.
+description: Explains why a pull request exists and how it works in a short visual example. Use after opening a PR with several connected ideas, when asked for a visual explanation or when updating a walkthrough after review.
+compatibility: Requires Git, Node.js 22.18 or later and agent-browser. Publishing requires GitHub CLI with the gh-pr-artifact extension.
 ---
 
 # Explain a pull request
@@ -23,46 +24,18 @@ expected outcome to test the explanation.
 
 ## Explain
 
-### Find the rule that changed
+Read [the writing guide](references/writing.md) before drafting. Trace the same case at the merge base and the PR head. Find the decision that changes the outcome and show why it matters.
 
-Read the diff from the merge base to the given head. Trace the **same case** through both versions, including callers and stored data. Find the first decision that differs and follow it until someone notices. Try a nearby case where the result should stay the same. This catches claims that are too broad.
+Write an HTML fragment outside the repo. Choose your own layout. If a sample helps, adapt just the one that fits. These examples use fictional data.
 
-Work out these answers privately before choosing a layout.
+- [Checkout pseudocode](assets/checkout.html) shows why the order of two calls matters.
+- [Key ownership](assets/access.html) shows a rule and its exception in a table.
+- [Cleanup preview](assets/command.html) shows what someone sees in a terminal.
 
-- What couldn't someone do, or what could go wrong? Why did the old design allow that?
-- What has to be true now? Which change makes it true? If you removed that change, what would break?
-- Where does that guarantee end? Check defaults, existing data, rollout, failures and anyone who loses access or data.
-
-For a refactor, trace a future edit through the old and new code. Show where a maintainer now makes the decision and which behavior stays the same. For a new capability, show someone using it. For a tool that produces something, show the output. Setup and maintenance can wait.
-
-Account for the whole diff. Group changes that need each other to produce one result. If two changes solve independent problems, explain each briefly on its own terms.
-
-Use the request, PR and recorded decisions for intent. Check effects against code at both revisions. Verify measurements against comparable runs. Label inferred reasons, illustrative values and simplified code where they appear. Omit guesses. If the brief disagrees with the code, show the actual behavior and report the discrepancy to the author.
-
-### Show the decision in context
-
-Lead with the outcome that prompted the PR. Check the headline against the example. If the example proves an upload failed, saying the build failed goes too far.
-
-A short headline and one sentence usually cover the problem and its cause. Spend the rest of the first screen showing **how the change solves it**. Put any exception that changes the answer beside it. If a simpler fix looks obvious, show the case it would miss.
-
-Choose the smallest demonstration that lets the reader work out the result. The linked examples are complete, fictional pages. Borrow only what helps, or invent a better way to show this particular change.
-
-- When a [condition or ordering](references/checkout.html) matters, let a short snippet carry the explanation. Use real code if it reads on its own. Otherwise write labeled pseudocode. Highlight only the deciding expression or step.
-- When [outcomes vary](references/access.html), line up the same inputs and their results. Keep both sides visible. A single changed value in a receipt, [command output](references/command.html) or cropped screen can say enough.
-- Draw when position, distance, time or connections explain something hard to see in a few lines. Label each relationship where it happens. Keep shared parts in place and give the eye one path to follow. If a reader needs a legend or has to follow crossing arrows, try a simpler form.
-
-Use the same names and values throughout. Use short labels and ordinary verbs. Name the function or setting when it helps someone locate the decision. Cut any sentence that repeats what the reader can see. Apply `unslop` and `technical-writing`.
-
-Aim for **under 100 visible words** including labels and code. Stop as soon as the example explains the change. Spend more only on a distinct consequence or independent change. Keep secondary evidence in an optional `<details>` with a specific summary. Keep the full audit, review opinions and merge advice off the page.
-
-### Build and inspect
-
-Write an HTML fragment outside the repo. The build supplies `<main>` and [page.css](assets/page.css). Add local styles as needed. The viewer blocks scripts, external files and links. Embed images as data URIs. GitHub records the commit when you publish.
-
-For SVG, give the drawing an accessible name. Use `g.node` around each shape and its label, and `path.edge` for connectors so the build can check for collisions.
+[The builder](scripts/build.ts) wraps the fragment in `<main>` and includes [the stylesheet](assets/page.css). Run it from the skill directory. Use `--help` for options and exit codes.
 
 ```sh
-node <this skill>/scripts/build.ts <body.html> --title "How this PR works" --out <dir>
+node scripts/build.ts <body.html> --title "How this PR works" --out <dir>
 ```
 
 Read `light-1.png` and `phone-1.png` first. Can you see the problem, the decision and its effect without scrolling, tapping or reading a paragraph? Cut or rearrange until you can. Inspect every remaining screenshot for clipping, contrast, misleading alignment and tiny text. Fix every build fault. Verify each claim, value and quotation against its source.
@@ -90,7 +63,7 @@ gh extension install github/gh-pr-artifact   # once per machine
 gh pr-artifact publish <pr url> "<out>/page.html#How this PR works" --commit <full head sha>
 ```
 
-After publication, add this line once after the opening of the PR description. Keep the description useful for readers without the preview.
+Keep the PR description useful without the preview. Add this line once after the opening.
 
 > The Artifacts tab has a visual walkthrough of this change.
 

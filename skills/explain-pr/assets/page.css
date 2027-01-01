@@ -27,7 +27,7 @@ body {
 	background: var(--paper);
 	color: var(--ink);
 	font: 1.0625rem/1.45 system-ui, sans-serif;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 }
 main { max-width: 50rem; margin: auto; padding: clamp(1rem, 4vw, 2rem); }
 h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.15; letter-spacing: -0.025em; }
@@ -40,7 +40,7 @@ main > * + *, section > * + * { margin-top: 1rem; }
 main > section, main > h2 { margin-top: 1.75rem; }
 p { max-width: 68ch; }
 mark { background: var(--highlight); color: var(--accent); font-weight: 650; }
-code, pre { font: 0.9em/1.55 var(--mono); tab-size: 2; }
+code, pre { overflow-wrap: anywhere; font: 0.9em/1.55 var(--mono); tab-size: 2; }
 pre { background: var(--sheet); padding: 0.85rem 1rem; white-space: pre-wrap; }
 pre code { font: inherit; }
 blockquote { padding-left: 1rem; border-left: 3px solid var(--rule); }
