@@ -1,0 +1,21 @@
+<h1>Only the buyer who gets the seat pays</h1>
+<p>Ana and Ben both picked 14C. Checkout used to charge both cards before it found out who got the seat.</p>
+<div class="pair">
+	<figure>
+		<figcaption>Before · pseudocode</figcaption>
+		<pre>charge(card)
+if claim(seat) fails:
+	refund(card)</pre>
+	</figure>
+	<figure>
+		<figcaption>Now · pseudocode</figcaption>
+		<pre>if claim(seat) fails:
+	<mark>return "Taken"</mark>
+charge(card)</pre>
+	</figure>
+</div>
+<p>If Ana claims 14C first, Ben sees "Taken" and pays nothing.</p>
+<details>
+	<summary>What if Ana's card declines?</summary>
+	<p>Checkout releases 14C. Ben can try again.</p>
+</details>

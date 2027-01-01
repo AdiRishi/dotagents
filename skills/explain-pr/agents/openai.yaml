@@ -1,3 +1,3 @@
 interface:
   display_name: "Explain PR"
-  short_description: "Explain a pull request as a visual walkthrough"
+  short_description: "Show why a PR matters with one concrete example"
