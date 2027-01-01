@@ -1,6 +1,7 @@
 ---
 name: orchestrate-codex
-description: Coordinate Codex subagents from the current session with clear ownership and the current thread's model.
+description: Coordinate Codex subagents from the current session with clear ownership and the current thread's model. Use when a task has independent parts that can run in parallel, or investigation that would fill the main context.
+compatibility: Designed for Codex.
 disable-model-invocation: true
 ---
 
