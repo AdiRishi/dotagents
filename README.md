@@ -43,7 +43,6 @@ Skills marked "Mine" were written for this repository. The rest come from other 
 | --- | --- | --- |
 | [typescript-best-practices](skills/typescript-best-practices) | Applies TypeScript rules whenever an agent reads or edits a `.ts` file: discriminated unions, branded types, and no `as` casts. | pstack, edited |
 | [frontend-design](skills/frontend-design) | Guides visual direction and typography for new UI so it does not look like a default template. | Anthropic |
-| [game-development](skills/game-development) | Builds games from an experience brief and art direction through playable slices, where I judge how the game feels. Codex only. | Mine |
 | [ui-sdk](skills/ui-sdk) | Builds web interfaces from ui-sdk's unstyled, accessible components, builds missing components from its behaviors, and tests keyboard, focus, and ARIA. | Vercel |
 | [videojs](skills/videojs) | Builds video and audio players with Video.js 10 and migrates Video.js 8 projects, using docs that match the installed version. | Video.js |
 | [videojs-ui](skills/videojs-ui) | Builds and reviews player controls, menus, icons, and motion for UI that sits over moving video. | Video.js |

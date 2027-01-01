@@ -187,9 +187,6 @@ export default defineConfig({
 			upstream: `${tstack}/skills/full-stop`,
 			changes: "Added a step that runs review-loop before opening the PR.",
 		},
-		"game-development": {
-			harnesses: ["codex"],
-		},
 		grilling: {
 			upstream: `${mattpocock}/skills/productivity/grilling`,
 		},
