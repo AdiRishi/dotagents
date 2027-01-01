@@ -1,6 +1,7 @@
 ---
 name: orchestrate-claude
-description: Coordinate Claude subagents from the current session with clear ownership and deliberate model selection.
+description: Coordinate Claude subagents from the current session with clear ownership and deliberate model selection. Use when a task has independent parts that can run in parallel, or investigation that would fill the main context.
+compatibility: Designed for Claude Code.
 disable-model-invocation: true
 ---
 

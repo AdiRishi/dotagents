@@ -1,6 +1,7 @@
 ---
 name: claude-code-review
-description: Review the current change, validate which findings deserve a fix, and apply the accepted fixes.
+description: Review the current change, validate which findings deserve a fix, and apply the accepted fixes. Use when a change is ready for review and its findings need checking before anyone acts on them.
+compatibility: Designed for Claude Code. Runs its built-in code-review skill.
 disable-model-invocation: true
 ---
 
@@ -22,7 +23,7 @@ Complete the review before triage. Each finding needs a location, a claimed defe
 
 ## Decide what deserves a fix
 
-Read `${CLAUDE_SKILL_DIR}/TRIAGE.md` and apply its criteria to every finding. Treat the review's confidence and severity as claims to check.
+Read [`references/triage.md`](references/triage.md) and apply its criteria to every finding. Treat the review's confidence and severity as claims to check.
 
 Inspect the relevant callers, guards, contracts, and tests before accepting a finding. Investigate uncertain claims when the repository can settle them. Record a disposition and a short, evidence-backed reason for each finding.
 

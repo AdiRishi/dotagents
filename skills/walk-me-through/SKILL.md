@@ -1,6 +1,6 @@
 ---
 name: walk-me-through
-description: Walk Adi through a piece of work (an implementation, a design, a plan) he could not follow, so he understands it on the first read.
+description: Walk Adi through a piece of work (an implementation, a design, a plan) in the order that makes it clear on the first read. Use when he could not follow the work.
 disable-model-invocation: true
 ---
 
