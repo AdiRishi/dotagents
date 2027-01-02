@@ -6,6 +6,8 @@
 	--sheet: #f2f5f7;
 	--rule: #ced8df;
 	--accent: #174c98;
+	--before: #943415;
+	--after: #006453;
 	--highlight: #dceaff;
 	--mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 }
@@ -17,6 +19,8 @@
 		--sheet: #202b36;
 		--rule: #3d4c59;
 		--accent: #c4deff;
+		--before: #ffb79c;
+		--after: #76e3c5;
 		--highlight: #213f66;
 	}
 }
@@ -46,6 +50,23 @@ pre code { font: inherit; }
 blockquote { padding-left: 1rem; border-left: 3px solid var(--rule); }
 .pair { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .pair > * { min-width: 0; }
+.pair figure > * + p { margin-top: 0.5rem; }
+.before { --tone: var(--before); }
+.after { --tone: var(--after); }
+.before, .after { border-top: 3px solid var(--tone); padding-top: 0.6rem; }
+.before strong, .after strong { color: var(--tone); }
+.trace { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1rem; align-items: baseline; }
+.trace dt { color: var(--soft); font-weight: 600; }
+.trace dd { margin: 0; }
+@media (max-width: 32rem) {
+	.trace { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+	.trace dd + dt { margin-top: 0.5rem; }
+}
+.switch { display: flex; flex-wrap: wrap; gap: 0.4rem; border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+.switch legend { padding: 0; font-weight: 650; margin-bottom: 0.6rem; }
+.switch label { display: flex; gap: 0.4rem; align-items: center; padding: 0.45rem 0.75rem; border: 1px solid var(--rule); border-radius: 6px; font-size: 0.95rem; cursor: pointer; }
+.switch input { margin: 0; accent-color: var(--accent); }
+.switch label:has(:checked) { color: var(--accent); border-color: currentColor; background: var(--highlight); }
 figcaption, footer, summary { color: var(--soft); font-size: 0.925rem; }
 figcaption { margin-block: 0.4rem; }
 img, svg { display: block; max-width: 100%; height: auto; }

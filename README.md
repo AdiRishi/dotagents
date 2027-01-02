@@ -94,7 +94,7 @@ Every skill in this section comes from Expo. Agents start at [expo-overview](ski
 | [file-pr](skills/file-pr) | Opens a concise pull request. | Theo Browne, edited |
 | [before-and-after](skills/before-and-after) | Lays out before-and-after screenshots and videos side by side in a PR description. | Mine, with layouts from Vercel Labs |
 | [pr-writing](skills/pr-writing) | Structures a PR description with a short summary, optional reviewer details, and evidence. | HugoRCD, edited |
-| [explain-pr](skills/explain-pr) | Shows why a PR exists and how it changes a concrete case on the PR's Artifacts tab. | Mine |
+| [explain-pr](skills/explain-pr) | Uses diagrams, examples and code to show why a PR exists and how it changes the system. | Mine |
 | [babysit-pr](skills/babysit-pr) | Watches a pull request through review and CI. | Theo Browne, edited |
 | [review-loop](skills/review-loop) | Runs up to three rounds of code review with Claude Opus 5.6 by default and makes the smallest fix for each finding that holds up. | Theo Browne, edited |
 | [full-send](skills/full-send) | Ships a change to merge while I am away. It proves the change, runs review-loop, opens and babysits the PR, and merges once checks and reviews pass. | Theo Browne, edited |

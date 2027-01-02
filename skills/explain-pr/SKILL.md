@@ -1,58 +1,64 @@
 ---
 name: explain-pr
-description: Explains why a pull request exists and how it works in a short visual example. Use after opening a PR with several connected ideas, when asked for a visual explanation or when updating a walkthrough after review.
+description: Explain a pull request visually, including its intent, design and effects before and after. Use after opening a PR with connected changes, when asked to explain a PR visually, or when updating its walkthrough after review.
 compatibility: Requires Git, Node.js 22.18 or later and agent-browser. Publishing requires GitHub CLI with the gh-pr-artifact extension.
 ---
 
 # Explain a pull request
 
-Give a senior engineer who hasn't read the diff one screen they can skim. They should be able to explain **why this change exists** and predict what happens in a case you didn't show.
+Make a visual explanation for a senior engineer who wants to understand the design without reading the diff. They skim first. Give them something they can point at to explain why the old code fell short, what changed and why the pieces belong together.
 
-## Prepare the handoff
+## Decide what the reader should learn
 
-If you wrote the change and can delegate, start a fresh agent on your model with only this brief. Otherwise do the explainer's work yourself. Omit unknowns and private context.
+Read the original request, the decisions and the full diff summary. Before choosing an example, write a private answer key. Include the user's questions, the old assumption, the gap in existing protections, the new mechanism, how far it reaches and its limits. Include one new case that would distinguish the real fix from a partial one.
+
+If you authored the PR and can delegate, start a fresh explainer on your model with the brief below. Otherwise do the work yourself. Keep the answer key for checking the result. Omit private details.
 
 ```text
-Follow "Explain" in <absolute path to SKILL.md>. Stop before "Check with a reader".
+Follow "Explain" in <absolute path to SKILL.md>. Stop before "Check understanding".
 Repo <absolute path>   PR <url>   Base <sha>   Head <full sha>
-Goal <the request in the user's words>
-Decisions <constraints, rejected options and why>
-Return the built page, sources for the claims, significant omissions and any
-disagreement between the brief and the code. Give me one new case and its
-expected outcome to test the explanation.
+Original problem and questions <user's words>
+Design decisions <constraints, alternatives considered and reasons>
+Return the built page, sources for the claims, significant omissions and
+any disagreement between the brief and the code.
 ```
 
 ## Explain
 
-Read [the writing guide](references/writing.md) before drafting. Trace the same case at the merge base and the PR head. Find the decision that changes the outcome and show why it matters.
+Read [the writing and visual design guide](references/writing.md). Trace the change through the code. Plan the page as a sequence of reader questions. Draw the answer to each, with short explanations where they help. Choose the form and number of visuals to fit the argument.
 
-Write an HTML fragment outside the repo. Choose your own layout. If a sample helps, adapt just the one that fits. These examples use fictional data.
+These are complete fictional examples. Inspect the relevant ones for techniques. Invent a better form when the subject suggests one.
 
-- [Checkout pseudocode](assets/checkout.html) shows why the order of two calls matters.
-- [Key ownership](assets/access.html) shows a rule and its exception in a table.
-- [Cleanup preview](assets/command.html) shows what someone sees in a terminal.
+- [Where does the request go?](assets/export.html) A routing diagram holds the components still while a new field changes the path.
+- [Which reply wins?](assets/timing.html) Change the timing to see why the comparison matters.
+- [Who owns the rule?](assets/refactor.html) A dependency diagram shows what moved while outputs stayed the same.
+- [Where did the time go?](assets/waterfall.html) Aligned traces show what overlaps and what still has to wait.
+- [Which operation comes first?](assets/checkout.html) Paired pseudocode explains a small fix.
 
-[The builder](scripts/build.ts) wraps the fragment in `<main>` and includes [the stylesheet](assets/page.css). Run it from the skill directory. Use `--help` for options and exit codes.
+Write the contents of `<main>` to an HTML fragment outside the repo. [The builder](scripts/build.ts) includes [page styles](assets/page.css). Run it from the skill directory with a dedicated output directory.
 
 ```sh
 node scripts/build.ts <body.html> --title "How this PR works" --out <dir>
 ```
 
-Read `light-1.png` and `phone-1.png` first. Can you see the problem, the decision and its effect without scrolling, tapping or reading a paragraph? Cut or rearrange until you can. Inspect every remaining screenshot for clipping, contrast, misleading alignment and tiny text. Fix every build fault. Verify each claim, value and quotation against its source.
+Inspect the screenshots in light, dark and phone views, including the options and expanded evidence. Read just the headline, visuals and highlighted code first. If these teach only the example, put the general rule in view. If the page lists every caller or test, collapse that inventory and show what the callers have in common instead.
 
-## Check with a reader
+Check the reading order, label placement, contrast, code wrapping and accuracy. Fix every build fault. Verify each claim at the stated revisions.
 
-As the author, confirm the goal and the explainer's predictions against the code. Resolve discrepancies. Tell the user before publishing if the implementation misses the goal.
+## Check understanding
 
-Give a fresh agent only the first screenshot and this prompt when you can. Otherwise perform the same check yourself. Pick a case that tests the main reason for the PR. Withhold the answer.
+When possible, give a fresh agent only the rendered page or its screenshots, including interactive states. Otherwise do the same check yourself. Withhold the PR, brief and answer key.
 
 ```text
-Look only at <light-1.png>. In a few words, what problem prompted the change?
-How does the example show the fix? What happens if <new case>, and why?
-Point to anything you had to guess or read twice.
+Skim the opening visual. What is this PR for?
+Now read the page. Walk me through the old implementation and the new one.
+What could the old checks miss? Why does the fix belong in each place?
+What would happen if <unseen case>? What did you have to guess or reread?
 ```
 
-If the reader misses the point, replace the confusing example or label first. If they predict too much, bring the limiting case into view. Rebuild after edits.
+Compare the answers with your key and the code. Reject a page that teaches only the example, leaves the reader guessing how the code works, or could equally describe a narrower fix. If an answer is missing, repair the visual or explanation that should have supplied it. Rebuild and retest the missed points.
+
+Resolve discrepancies with the explainer. If the code misses the goal, tell the user before publishing.
 
 ## Publish
 

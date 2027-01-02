@@ -1,0 +1,35 @@
+<style>
+.rounding { display:grid; gap:0.5rem; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:center; }
+.rounding b { background:var(--sheet); padding:.5rem; }
+.rounding code { display:block; padding:.4rem 0; color:var(--before); }
+.shared { grid-column:1/-1; border:1px solid var(--after); background:var(--paper); }
+.shared code { color:var(--after); }
+.rounding svg { width:100%; grid-column:1/-1; height:34px; }
+.rounding path { stroke:var(--after); fill:none; stroke-width:2; vector-effect:non-scaling-stroke; }
+</style>
+<h1>Invoices and refunds share one rounding rule</h1>
+<p>Changing how half cents round used to need two matching edits. Both still round 10.5 cents to 11.</p>
+<div class="pair">
+	<figure>
+		<figcaption>Before · each caller owned a copy</figcaption>
+		<div class="rounding">
+			<b>Invoice<code>round(cents)</code></b>
+			<b>Refund<code>round(cents)</code></b>
+		</div>
+	</figure>
+	<figure>
+		<figcaption>Now · both call the money module</figcaption>
+		<div class="rounding">
+			<b>Invoice</b><b>Refund</b>
+			<svg viewBox="0 0 320 34" preserveAspectRatio="none" aria-hidden="true">
+				<path d="M80 0 V16 H240 V0 M160 16 V32 m-6 -6 6 6 6 -6"/>
+			</svg>
+			<div class="shared"><code>money.round(cents)</code></div>
+		</div>
+	</figure>
+</div>
+<h2>What still belongs to each caller?</h2>
+<dl class="trace">
+	<dt>Invoice</dt><dd>Which line items to charge</dd>
+	<dt>Refund</dt><dd>Which returned items to credit</dd>
+</dl>

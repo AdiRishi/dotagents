@@ -14,7 +14,8 @@ Wrap an HTML fragment in a page for GitHub PR artifacts. Requires agent-browser.
   --out     Output directory for page.html and screenshots. Replaces prior build output.
   --help    Show this help
 
-Inspect light-1.png and phone-1.png first. Expanded images show optional evidence.
+Inspect light.png, dark.png and phone.png. Option images change one control at a time.
+Expanded images show the supporting evidence.
 Exit codes: 0 passed, 1 build or page error, 2 invalid arguments.`;
 
 function parseOptions() {
@@ -76,7 +77,7 @@ const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
 // Screenshots from an earlier build could show states this page no longer has.
 for (const name of readdirSync(out)) {
-	if (/^(?:light|dark|phone)(?:-expanded)?-\d+\.png$/.test(name)) rmSync(join(out, name));
+	if (/^(?:light|dark|phone)(?:-expanded|-option-\d+)?(?:-\d+)?\.png$/.test(name)) rmSync(join(out, name));
 }
 const file = join(out, "page.html");
 writeFileSync(file, page);
@@ -125,8 +126,18 @@ const inspect = (): ReadonlyArray<string> => {
 		found.push(`The page scrolls sideways at ${window.innerWidth}px.`);
 	}
 	for (const element of document.querySelectorAll("main, main *")) {
+		if (!visible(element)) continue;
+		const style = getComputedStyle(element);
+		if (element instanceof HTMLElement && Number.parseFloat(style.fontSize) < 12 &&
+			[...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())) {
+			found.push(`Text ${label(element)} is smaller than 12px.`);
+		}
+		if (element.clientHeight > 1 && element.scrollHeight > element.clientHeight + 1 &&
+			["hidden", "clip"].includes(style.overflowY) && element.textContent?.trim()) {
+			found.push(`<${element.localName}> ${label(element)} clips content vertically.`);
+		}
 		if (element.clientWidth <= 1 || element.scrollWidth <= element.clientWidth + 1) continue;
-		const overflow = getComputedStyle(element).overflowX;
+		const overflow = style.overflowX;
 		if (overflow === "auto" || overflow === "scroll" || (overflow !== "visible" && element.textContent?.trim())) {
 			found.push(`<${element.localName}> ${label(element)} hides content at ${window.innerWidth}px. Wrap or shorten it.`);
 		}
@@ -136,6 +147,9 @@ const inspect = (): ReadonlyArray<string> => {
 		if (!visible(svg)) continue;
 		const frame = svg.getBoundingClientRect();
 		const texts = [...svg.querySelectorAll("text")].filter(visible);
+		if (!svg.matches('[aria-hidden="true"], [aria-label], [aria-labelledby]') && !svg.querySelector("title")) {
+			found.push("Give the SVG an accessible name or mark it decorative.");
+		}
 		const nodes = [...svg.querySelectorAll(".node")].filter(visible).flatMap((node) => {
 			const shape = node.querySelector(":scope > rect, :scope > circle, :scope > path.shape");
 			return shape === null ? [] : [{ node, box: shape.getBoundingClientRect() }];
@@ -173,7 +187,7 @@ const inspect = (): ReadonlyArray<string> => {
 			}
 		});
 
-		for (const edge of [...svg.querySelectorAll<SVGPathElement>("path.edge")].filter(visible)) {
+		for (const edge of [...svg.querySelectorAll<SVGGeometryElement>("path.edge, line.edge, polyline.edge")].filter(visible)) {
 			const matrix = edge.getScreenCTM();
 			if (matrix === null) continue;
 			const length = edge.getTotalLength();
@@ -190,12 +204,12 @@ const inspect = (): ReadonlyArray<string> => {
 				for (let at = 0; at <= length; at += 1) {
 					const point = edge.getPointAtLength(at).matrixTransform(matrix);
 					if (point.x > box.left && point.x < box.right && point.y > box.top + 3 && point.y < box.bottom - 3) {
-						found.push(`Edge "${edge.getAttribute("d")}" runs through text ${label(text)}.`);
+						found.push(`Edge "${edge.getAttribute("d") ?? edge.localName}" runs through text ${label(text)}.`);
 						break;
 					}
 				}
 			}
-			for (const node of crossed) found.push(`Edge "${edge.getAttribute("d")}" runs through node ${label(node)}.`);
+			for (const node of crossed) found.push(`Edge "${edge.getAttribute("d") ?? edge.localName}" runs through node ${label(node)}.`);
 		}
 	}
 	return [...new Set(found)];
@@ -210,49 +224,48 @@ const report = (check: () => ReadonlyArray<string>) => {
 	return Array.isArray(found) ? found.map(String) : [];
 };
 
-const shots: Array<string> = [];
-const capture = (name: string) => {
-	for (const fault of report(inspect)) faults.push(`${name}: ${fault}`);
-	// Keep the first image at the reader's viewport size, even for long pages.
-	const screens = Number(evaluate("Math.ceil(document.documentElement.scrollHeight / innerHeight)"));
-	for (let index = 0; index < screens; index += 1) {
-		evaluate(`window.scrollTo({ top: innerHeight * ${index}, behavior: "instant" }) ?? 0`);
-		const path = join(out, `${name}-${index + 1}.png`);
-		browser("screenshot", path);
-		shots.push(path);
-	}
-	evaluate("window.scrollTo(0, 0) ?? 0");
-};
-
-const captureViews = (expanded: boolean) => {
+const issues = new Map<string, string[]>();
+const captureViews = (suffix = "") => {
 	for (const [name, width, height] of [["light", "1000", "680"], ["dark", "1000", "680"], ["phone", "390", "844"]] as const) {
 		browser("set", "viewport", width, height);
 		browser("set", "media", name === "dark" ? "dark" : "light", "reduced-motion");
-		if (!expanded) {
-			const words = evaluate(String.raw`document.querySelector("main").innerText.split(/\s+/).filter(Boolean).length`);
-			console.log(`${name}: ${words} words visible by default`);
+		for (const fault of report(inspect)) {
+			const views = issues.get(fault) ?? [];
+			views.push(name + suffix);
+			issues.set(fault, views);
 		}
-		capture(expanded ? `${name}-expanded` : name);
+		browser("screenshot", "--full", join(out, name + suffix + ".png"));
 	}
 };
 
 try {
 	browser("open", pathToFileURL(file).href);
 	faults.push(...report(findBlocked));
-	captureViews(false);
-	if (evaluate('document.querySelector("details:not([open])") !== null')) {
+	captureViews();
+
+	const controls = `document.querySelectorAll('main input[type="radio"], main input[type="checkbox"]')`;
+	const count = Number(evaluate(`${controls}.length`));
+	const expandable = evaluate('document.querySelector("details:not([open])") !== null');
+	if (expandable) {
 		evaluate('document.querySelectorAll("details").forEach(d => { d.open = true; }) ?? 0');
-		captureViews(true);
+		captureViews("-expanded");
+	}
+	for (let index = 0; index < count; index++) {
+		const input = `${controls}[${index}]`;
+		if (evaluate(`${input}.matches(':disabled, [type="radio"]:checked')`)) continue;
+		evaluate(`${input}.click() ?? 0`);
+		captureViews(`-option-${index + 1}`);
+		evaluate(`${controls}.forEach(input => { input.checked = input.defaultChecked; }) ?? 0`);
 	}
 } finally {
 	browser("close");
 }
 
-console.log(`${file} (${Math.round(bytes / 1024)} KB)`);
-for (const shot of shots) console.log(shot);
+console.log(`${file} (${Math.round(bytes / 1024)} KB). Inspect the PNGs in ${out}.`);
+for (const [fault, views] of issues) faults.push(`${views.join(", ")}: ${fault}`);
 if (faults.length > 0) {
 	console.error(`\n${faults.length} to fix:`);
 	for (const fault of faults) console.error(`- ${fault}`);
 	process.exit(1);
 }
-console.log("\nNo faults found. Read every screenshot before you publish.");
+console.log('No viewer or layout faults detected. Follow "Check understanding" in SKILL.md before publishing.');

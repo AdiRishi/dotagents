@@ -1,0 +1,37 @@
+<style>
+.search:has(#slow:checked) .ordered, .search:has(#fast:checked) .reversed { display:none; }
+.search .requests { display:grid; gap:1rem; padding:1.2rem 0; }
+.request { display:flex; gap:.65rem; align-items:center; font-size:.94rem; }
+.request code { min-width:4ch; }
+.request i { position:relative; height:3px; width:32%; background:var(--soft); }
+.request i::after { content:""; position:absolute; right:-1px; top:-4px; border:solid transparent; border-width:5px 0 5px 9px; border-left-color:var(--soft); }
+.request + .request { padding-left:12%; color:var(--accent); font-weight:650; }
+.request + .request i { background:var(--accent); width:38%; }
+.request + .request i::after { border-left-color:var(--accent); }
+.search:has(#slow:checked) .request:first-child i { width:62%; }
+</style>
+<h1>Only the latest search can replace your results</h1>
+<p>You type <code>cat</code>, then <code>cats</code>. Both searches reach the server. Try changing the order of the replies.</p>
+<div class="search">
+	<fieldset class="switch">
+		<legend>Which reply arrives last?</legend>
+		<label><input id="slow" type="radio" name="last" checked> Older search</label>
+		<label><input id="fast" type="radio" name="last"> Newer search</label>
+	</fieldset>
+	<div class="requests">
+		<div class="request"><code>cat</code><i></i><span class="reversed">2nd</span><span class="ordered">1st</span></div>
+		<div class="request"><code>cats</code><i></i><span class="reversed">1st</span><span class="ordered">2nd</span></div>
+	</div>
+	<div class="pair">
+		<div class="before">Before · last reply wins<br>Results for <strong class="reversed">cat</strong><strong class="ordered">cats</strong></div>
+		<div class="after">Now · latest search wins<br>Results for <strong>cats</strong></div>
+	</div>
+</div>
+<figure>
+	<figcaption>Search handler · pseudocode</figcaption>
+	<pre>id = ++latest
+results = await search(query)
+<mark>if id == latest:</mark>
+    display(results)</pre>
+</figure>
+<p>Waiting for a pause in typing reduces requests. It can't control which one finishes first.</p>

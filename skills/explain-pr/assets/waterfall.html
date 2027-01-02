@@ -1,0 +1,44 @@
+<style>
+.run { display:grid; grid-template-columns:5rem repeat(10,1fr); gap:.25rem 0; align-items:center; font-variant-numeric:tabular-nums; background:repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px 20%) 5rem 0 / calc(100% - 5rem) 100% no-repeat; }
+.run b { grid-column:1; font-size:.95rem; }
+.run span { padding:.3rem; background:var(--highlight); color:var(--accent); text-align:center; font-size:.9rem; font-weight:600; }
+.run .index { background:var(--ink); color:var(--paper); }
+.ticks { display:flex; justify-content:space-between; margin-left:4.8rem; color:var(--soft); font-size:.85rem; }
+</style>
+<h1>Thumbnails no longer wait for the text scan</h1>
+<p>Both jobs read the original PDF. The search index needs both results, so only indexing has to wait.</p>
+<figure>
+	<figcaption>Before · 10 s</figcaption>
+	<div class="run">
+		<b>Scan</b><span style="grid-column:2 / span 5">5 s</span>
+		<b>Images</b><span style="grid-column:7 / span 3">3 s</span>
+		<b>Index</b><span class="index" style="grid-column:10 / span 2">2 s</span>
+	</div>
+</figure>
+<figure>
+	<figcaption>Now · 7 s</figcaption>
+	<div class="run">
+		<b>Scan</b><span style="grid-column:2 / span 5">5 s</span>
+		<b>Images</b><span style="grid-column:2 / span 3">3 s</span>
+		<b>Index</b><span class="index" style="grid-column:7 / span 2">2 s</span>
+	</div>
+	<div class="ticks"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10 s</span></div>
+</figure>
+<div class="pair">
+	<figure>
+		<figcaption>Before</figcaption>
+		<pre>const text = await scan()
+const pics = await images()
+index(text, pics)</pre>
+	</figure>
+	<figure>
+		<figcaption>Now</figcaption>
+		<pre>const [text, pics] =
+  await <mark>Promise.all</mark>([
+    scan(), images()
+  ])
+index(text, pics)</pre>
+	</figure>
+</div>
+<p>Speeding up image generation further would save no time on this file. The scan finishes last.</p>
+<footer>Illustrative timings for one PDF, with enough capacity for both jobs.</footer>
