@@ -1,0 +1,42 @@
+<style>
+.route { --hit:var(--before); }
+.route + .route { --hit:var(--after); }
+.route svg { width:100%; max-width:350px; margin:.4rem auto; }
+.route .edge { stroke:var(--hit); stroke-width:2.5; }
+.route .chosen rect { fill:var(--paper); stroke:var(--hit); stroke-width:2; }
+.route .chosen text, .route b { fill:var(--hit); color:var(--hit); font-weight:650; }
+.route text { text-anchor:middle; }
+.route figcaption { font-size:1.05rem; }
+</style>
+<h1>New PDF exports use the draft you picked</h1>
+<p>You request a PDF of draft 7. Someone saves draft 8 before the export worker starts. Which draft can it read?</p>
+<div class="pair">
+<figure class="route">
+	<figcaption>Before · <b>the worker gets draft 8</b></figcaption>
+	<svg viewBox="0 0 340 168" role="img" aria-label="The worker asks for the current file. Draft 8 overwrote draft 7.">
+		<path class="edge" d="M114 82 H148 Q158 82 158 92 V120 Q158 130 168 130 H207 m-8 -6 8 6 -8 6"/>
+		<g class="node"><rect x="2" y="58" width="112" height="48" rx="7"/><text x="58" y="88">Worker</text></g>
+		<text x="163" y="65">latest</text>
+		<g class="node" opacity=".8"><rect x="212" y="7" width="124" height="57" rx="5" stroke-dasharray="4 4"/><text x="274" y="32">Draft 7</text><text x="274" y="52">overwritten</text></g>
+		<g class="node chosen"><rect x="212" y="101" width="124" height="57" rx="5"/><text x="274" y="136">Draft 8</text></g>
+	</svg>
+	<pre>queue({ file })
+render(latest(file))</pre>
+</figure>
+<figure class="route">
+	<figcaption>Now · <b>the worker gets draft 7</b></figcaption>
+	<svg viewBox="0 0 340 168" role="img" aria-label="The worker uses the version in the job to read draft 7 while draft 8 exists separately.">
+		<path class="edge" d="M114 82 H148 Q158 82 158 72 V45 Q158 35 168 35 H207 m-8 -6 8 6 -8 6"/>
+		<g class="node"><rect x="2" y="58" width="112" height="48" rx="7"/><text x="58" y="88">Worker</text></g>
+		<text x="163" y="103">version 7</text>
+		<g class="node chosen"><rect x="212" y="7" width="124" height="57" rx="5"/><text x="274" y="42">Draft 7</text></g>
+		<g class="node"><rect x="212" y="101" width="124" height="57" rx="5"/><text x="274" y="136">Draft 8</text></g>
+	</svg>
+	<pre>queue({ file, <mark>version</mark> })
+render(read(file, <mark>version</mark>))</pre>
+</figure>
+</div>
+<p style="font-size:.88rem;color:var(--soft)">Pseudocode for the queue and worker</p>
+<h2>Why storage had to change too</h2>
+<p>A version number can't recover an overwritten file. Each save now writes a separate copy. Cleanup keeps it until the job and any retries finish.</p>
+<p>Jobs already in the queue have no version. They still export the latest draft.</p>

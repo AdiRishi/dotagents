@@ -1,39 +1,52 @@
-# Write a PR walkthrough
+# Design a visual explanation
 
-## Find the rule that changed
+## Find the idea behind the diff
 
-Read the diff from the merge base to the given head. Trace the **same case** through both versions, including callers and stored data. Find the first decision that differs and follow it until someone notices. Try a nearby case where the result should stay the same. This catches claims that are too broad.
+Read the changeset, commits and tests, then trace the code at the merge base and head. In a large diff, find the shared decision that many callers now make differently. A single symptom can lead to a system-wide change.
 
-Work out these answers privately before choosing a layout.
+- Find the assumption that broke. What did the old code know at the moment it decided? What information did it lose or never receive?
+- Check earlier work when the user asks about it or a safeguard already exists. Read the old check. Show a case where it gives the right answer to the wrong question.
+- Follow the decisive value or responsibility through the new code. Who captures it, who receives it, who acts on it? What would still fail if you removed one part?
+- Find the limits. Check unchanged behavior, exceptions, old clients and rollout. For a refactor, trace a future maintenance task and identify what callers still own.
 
-- What couldn't someone do, or what could go wrong? Why did the old design allow that?
-- What has to be true now? Which change makes it true? If you removed that change, what would break?
-- Where does that guarantee end? Check defaults, existing data, rollout, failures and anyone who loses access or data.
+Keep a source for each claim. Use recorded decisions for intent. Label inferences, pseudocode and illustrative values. Distinguish tracing code from running it. Compare measurements only for equivalent work. Report discrepancies to the author.
 
-For a refactor, trace a future edit through the old and new code. Show where a maintainer now makes the decision and which behavior stays the same. For a new capability, show someone using it. For a tool that produces something, show the output. Setup and maintenance can wait.
+## Sketch before writing HTML
 
-Account for the whole diff. Group changes that need each other to produce one result. If two changes solve independent problems, explain each briefly on its own terms.
+Write the idea in one sentence. Then list the questions a skeptical reader will ask, including the user's own questions. Put them in the order the reader needs their answers. These are planning notes, not page headings.
 
-Use the request, PR and recorded decisions for intent. Check effects against code at both revisions. Verify measurements against comparable runs. Label inferred reasons, illustrative values and simplified code where they appear. Omit guesses. If the brief disagrees with the code, show the actual behavior and report the discrepancy to the author.
+Sketch two genuinely different ways to reveal the hard part. Try showing **where a value came from** in one and **what the system would do without it** in the other. Choose the one that makes the explanation easiest to see.
 
-## Show the decision in context
+For a broad PR, build a short sequence of connected visuals. Open with the purpose of the PR. Show the failure or missing capability. Show the design change and what it means for the rest of the system. A small change may need just one annotated snippet. Delete any panel whose removal leaves every question answered.
 
-Lead with the outcome that prompted the PR. Check the headline against the example. If the example proves an upload failed, saying the build failed goes too far.
+## Make the mechanism visible
 
-A short headline and one sentence usually cover the problem and its cause. Spend the rest of the first screen showing **how the change solves it**. Put any exception that changes the answer beside it. If a simpler fix looks obvious, show the case it would miss.
+Use the subject itself. A booking calendar can show double-booking. A receipt can show rounding. A file tree can show who now owns a policy. Let the reader see the effect before they have to learn internal vocabulary.
 
-Choose the smallest demonstration that lets the reader work out the result. Try two ways to show the hard part. Keep the one that needs less explanation.
+| What would settle the question? | Ways to show it |
+| --- | --- |
+| When the result diverges | Align event lanes on a clock. Shade the race window. Move one event and show the new outcome. |
+| What a guard misses | Run one request past the old checks. Show the exact value each compares and the first check that can stop it. |
+| How the pieces connect | Draw the old and new paths with shared parts in the same positions. Label each edge with the data or action it carries. |
+| How a value survives several layers | Trace the same highlighted value through a screen, a request payload and a write condition. Keep the real identifiers. |
+| How an algorithm works | Step through one input. Align the deciding lines with the changing queue, stack, tree or output. |
+| Which cases differ | Use a state diagram, decision matrix, overlaid intervals or several miniature views of the same object. Show a boundary case. |
+| What got faster or smaller | Draw a waterfall, scaled bars or the work eliminated. Keep the units, scale and workload visible. |
 
-- When a condition or ordering matters, let a short snippet carry the explanation. Use real code if it reads on its own. Otherwise write labeled pseudocode. Highlight only the deciding expression or step.
-- When outcomes vary, line up the same inputs and their results. Keep both sides visible. A single changed value in a receipt, command output or cropped screen can say enough.
-- Draw when position, distance, time or connections explain something hard to see in a few lines. Label each relationship where it happens. Keep shared parts in place and give the eye one path to follow. If a reader needs a legend or has to follow crossing arrows, try a simpler form.
+Combine forms freely. For example, put a short code excerpt under the diagram it explains. A screenshot shows what someone sees. Show the operation that produced it too.
 
-Use the same names and values throughout. Use short labels and ordinary verbs. Name the function or setting when it helps someone locate the decision. Cut any sentence that repeats what the reader can see. Apply `unslop` and `technical-writing`.
+## Edit for a reader who skims
 
-Aim for **under 100 visible words** including labels and code. Stop as soon as the example explains the change. Spend more only on a distinct consequence or independent change. Keep secondary evidence in an optional `<details>` with a specific summary. Keep the full audit, review opinions and merge advice off the page.
+- Give each visual a conclusion as its heading. Prefer "Only the latest search can replace results" to "Which search wins?" Use one or two short sentences to explain the cause or consequence the drawing cannot show. If the reader needs a paragraph to decode the picture, redraw it.
+- Keep the same people, values, positions and color meanings across the page. Label changes directly. Use color as a second cue.
+- Carry one example as far as it explains the design. Add a contrasting case when it rules out a plausible misunderstanding. Group repeated applications of a rule. Give unrelated changes separate explanations.
+- Keep before and after visible together. Use interaction to explore a variable. The default view must explain the point on its own.
+- Keep exceptions that change the conclusion beside the claim. Put secondary evidence, source locations and rollout instructions in named `<details>`. Avoid a tour of each caller. For example, eight callers adopting one rule need one dependency diagram. Put the full list behind a disclosure only if it helps someone verify a claim. Apply `unslop` and `technical-writing`.
 
-## HTML for the artifact
+## Build for the viewer
 
-The viewer blocks scripts, external files and links. Embed images as data URIs. Crop screenshots to the part that changed and keep labels readable at phone width.
+Use semantic HTML, CSS grid, inline SVG and cropped images embedded as data URIs. The viewer blocks scripts, external resources and links. Add local styles for this PR. The supplied CSS includes `.pair`, `.before`, `.after`, `dl.trace`, `fieldset.switch` and light and dark colors.
 
-Give SVG drawings an accessible name. For collision checks, wrap each shape and label in `g.node`. Use a direct child `rect`, `circle` or `path.shape` for the outline and `path.edge` for connectors.
+Use a labeled radio group with one option checked, or a checkbox, and CSS `:checked` or `:has()`. Use unique names per group. The builder tries one control at a time with details open. Check combinations yourself if controls interact.
+
+Give informative SVGs an accessible name. For collision checks, wrap each shape and label in `g.node`. Use a direct child `rect`, `circle` or `path.shape` for the outline and `.edge` on connector paths, lines or polylines. Prefer HTML for long labels that need to wrap.
