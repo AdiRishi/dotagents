@@ -41,7 +41,9 @@ Write the contents of `<main>` to an HTML fragment outside the repo. [The builde
 node scripts/build.ts <body.html> --title "How this PR works" --out <dir>
 ```
 
-Inspect the screenshots in light, dark and phone views, including the options and expanded evidence. Read just the headline, visuals and highlighted code first. If these teach only the example, put the general rule in view. If the page lists every caller or test, collapse that inventory and show what the callers have in common instead.
+Inspect the screenshots in light, dark and phone views, including the options and expanded evidence. If a tall screenshot shrinks the text, crop it into sections at full size for inspection and reader checks.
+
+Read just the headline, visuals and highlighted code first. If these teach only the example, put the general rule in view. If the page lists every caller or test, collapse that inventory and show what the callers have in common instead.
 
 Check the reading order, label placement, contrast, code wrapping and accuracy. Fix every build fault. Verify each claim at the stated revisions.
 
